@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wiyadam Guide · වියදම් Guide</title>
+<style>
+:root{--bg:#e9eef2;--pg:#fbfcfd;--ink:#14213d;--mut:#5d6b7e;--g:#0b7a75;--y:#c58b00;--r:#b3261e;--ln:#c9d4de}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1722;--pg:#17212e;--ink:#e8edf3;--mut:#93a1b3;--g:#3fc7bf;--y:#e6b43a;--r:#ff8a80;--ln:#2a3a4d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans Sinhala","Iskoola Pota",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:auto;padding:12px}
+h1{font-size:19px;margin:6px 2px 12px}
+.card{background:var(--pg);border:1px solid var(--ln);border-left:4px solid var(--r);border-radius:4px;padding:12px 14px;margin-bottom:12px}
+.big{font-size:34px;font-weight:800;color:var(--g);line-height:1.2}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
+input,select{width:100%;padding:10px;border-radius:4px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit;margin:3px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{background:var(--g);color:var(--bg);border:0;border-radius:4px;padding:10px 14px;font:inherit;font-weight:700;margin-top:6px}
+button.x{background:none;color:var(--r);padding:0 6px;margin:0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--pg);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:12px 2px;font-size:12px;margin:0}
+nav button.on{color:var(--g);box-shadow:inset 0 3px var(--g)}
+.warn{color:var(--r)}.mut{color:var(--mut);font-size:13px}
+.bar{display:flex;height:10px;margin:8px 0}.bar i{display:block}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--y);outline-offset:1px}
+</style>
+</head>
+<body>
+<main></main>
+<nav></nav>
+<script>
+const L={app:["වියදම් Guide","Wiyadam Guide"],home:["මුල","Home"],inc:["ආදායම","Income"],exp:["වියදම්","Spend"],loan:["ණය","Loans"],bill:["බිල්","Bills"],set:["සැකසුම්","Settings"],
+left:["මාසය අවසානයේ ඉතුරු","Left at month end"],over:["වියදම් ආදායමට වඩා වැඩියි","Spending is above income"],split:["ඉතුරු බෙදීමේ යෝජනාව","Suggested split"],
+bank:["බැංකුව","Bank"],cash:["අතේ","Cash"],fun:["විනෝදය","Fun"],spent:["මේ මාසයේ වියදම්","Spent this month"],fixed:["ණය + බිල් (මාසික)","Loans + bills / month"],
+food:["ආහාර","Food"],est:["ඇස්තමේන්තුව (දිනකට)","Estimate / day"],real:["ඔබ ඇතුළත් කළ (මාසය)","You entered (month)"],upc:["ඉදිරි ගෙවීම්","Upcoming"],
+days:["දින","days"],today:["අද!","Today!"],name:["නම","Name"],amt:["මුදල් (Rs.)","Amount (Rs.)"],add:["එකතු කරන්න","Add"],bal:["ශේෂය (Rs.)","Balance (Rs.)"],
+rate:["පොලිය % / අවුරුද්ද","Interest % / yr"],pay:["මාසික ගෙවීම","Monthly pay"],day:["දිනය (1-28)","Due day (1-28)"],paid:["මේ මාසේ ගෙව්වා","Paid this month"],
+unpaid:["නොගෙවුවොත්:","If unpaid:"],mon:["මාසය","month"],lang:["භාෂාව","Language"],ppl:["පවුලේ සාමාජිකයන්","Household size"],
+prices:["බඩු මිල (නියැදි, වෙනස් කරන්න)","Prices (samples, edit)"],rem:["මතක් කිරීම් සක්‍රීය කරන්න","Enable reminders"],none:["තවම නැහැ","Nothing yet"],tmr:["හෙට ගෙවිය යුතුයි","due tomorrow"]};
+const CAT={food:["ආහාර","Food"],trans:["ගමන්","Transport"],oth:["වෙනත්","Other"]};
+let S;try{S=JSON.parse(localStorage.getItem("wg"))}catch(e){}
+S=S||{lang:"si",income:[],expense:[],loans:[],bills:[],split:[50,30,20],persons:3,prices:[["සහල්","Rice",240,.25],["පරිප්පු","Dhal",420,.06],["එළවළු","Veg",350,.2],["මාළු/බිත්තර","Fish/Egg",1000,.1],["වෙනත්","Other",120,1]]};
+const $=s=>document.querySelector(s),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),en=()=>S.lang=="en"?1:0;
+const t=k=>L[k][en()],rs=n=>"Rs. "+Math.round(n).toLocaleString("en-US");
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+let tab="home";
+function dl(day){const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());let d=new Date(n.getFullYear(),n.getMonth(),day);if(d<t0)d=new Date(n.getFullYear(),n.getMonth()+1,day);return Math.round((d-t0)/864e5)}
+function save(){try{localStorage.setItem("wg",JSON.stringify(S))}catch(e){}}
+function done(){save();render();notify()}
+function add(k){const v=i=>($("#"+i)||{}).value,n=v("n"),a=+v("a");if(!n||!(a>0))return;const id=Date.now()*1000+Math.floor(Math.random()*1000);
+if(k=="income")S.income.push({id,n,a});
+if(k=="expense")S.expense.push({id,n,a,c:v("c"),d:v("d")||iso(new Date())});
+if(k=="loans")S.loans.push({id,n,b:a,r:+v("r")||0,p:+v("p")||0,day:+v("day")||1});
+if(k=="bills")S.bills.push({id,n,a,day:+v("day")||1});done()}
+function del(k,id){S[k]=S[k].filter(x=>x.id!=id);done()}
+function paid(id){const l=S.loans.find(x=>x.id==id);l.b=Math.max(0,l.b*(1+l.r/1200)-l.p);done()}
+async function notify(ask){const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+if(!LN){if(ask&&window.Notification)Notification.requestPermission();return}
+try{await LN.requestPermissions();const p=await LN.getPending();if(p.notifications.length)await LN.cancel(p);
+const it=[...S.loans.map(x=>[x.n,x.p,x.day]),...S.bills.map(x=>[x.n,x.a,x.day])];
+if(it.length)await LN.schedule({notifications:it.map((x,i)=>({id:i+1,title:t("app"),body:x[0]+" · "+rs(x[1])+" · "+t("tmr"),schedule:{on:{day:Math.max(1,x[2]-1),hour:9,minute:0},allowWhileIdle:true}}))})}catch(e){}}
+const inp=(id,p,ty="text",x="")=>`<input id=${id} placeholder="${p}" type=${ty} ${x}>`;
+const lst=(k,a,f)=>a.length?a.map(x=>`<div class=row><span>${f(x)}</span><button class=x onclick="del('${k}',${x.id})">✕</button></div>`).join(""):`<div class=mut>${t("none")}</div>`;
+function home(){const m=iso(new Date()).slice(0,7),ex=S.expense.filter(x=>x.d.startsWith(m));
+const inc=sum(S.income,x=>x.a),sp=sum(ex,x=>x.a),fx=sum(S.loans,x=>x.p)+sum(S.bills,x=>x.a),fd=sum(ex.filter(x=>x.c=="food"),x=>x.a);
+const left=inc-sp-fx,e=sum(S.prices,x=>x[2]*x[3])*S.persons,tot=S.split.reduce((a,b)=>a+b,0)||1,col=["var(--g)","var(--y)","var(--r)"],nm=["bank","cash","fun"];
+const up=[...S.loans.map(x=>[x.n,x.p,x.day]),...S.bills.map(x=>[x.n,x.a,x.day])].map(x=>[...x,dl(x[2])]).sort((a,b)=>a[3]-b[3]);
+return `<div class=card><div class=mut>${t("left")}</div><div class="big ${left<0?"warn":""}">${rs(left)}</div>${left<0?`<div class=warn>${t("over")}</div>`:""}
+<div class=row><span>${t("inc")}</span><b>${rs(inc)}</b></div><div class=row><span>${t("spent")}</span><b>${rs(sp)}</b></div><div class=row><span>${t("fixed")}</span><b>${rs(fx)}</b></div></div>
+${left>0?`<div class=card><b>${t("split")}</b><div class=bar>${S.split.map((p,i)=>`<i style="width:${p/tot*100}%;background:${col[i]}"></i>`).join("")}</div>${S.split.map((p,i)=>`<div class=row><span style="color:${col[i]}">■ ${t(nm[i])} ${Math.round(p/tot*100)}%</span><b>${rs(left*p/tot)}</b></div>`).join("")}</div>`:""}
+<div class=card><b>${t("food")}</b><div class=row><span>${t("est")}</span><span>${rs(e)}</span></div><div class=row><span>${t("real")}</span><b>${rs(fd)}</b></div></div>
+<div class=card><b>${t("upc")}</b>${up.length?up.map(x=>`<div class=row><span>${x[0]}</span><span class="${x[3]<=3?"warn":""}">${rs(x[1])} · ${x[3]?x[3]+" "+t("days"):t("today")}</span></div>`).join(""):`<div class=mut>${t("none")}</div>`}</div>`}
+const incT=()=>`<div class=card>${inp("n",t("name"))}${inp("a",t("amt"),"number")}<button onclick="add('income')">${t("add")}</button></div><div class=card>${lst("income",S.income,x=>x.n+" · <b>"+rs(x.a)+"</b>")}</div>`;
+function expT(){const m=iso(new Date()).slice(0,7),a=S.expense.filter(x=>x.d.startsWith(m)).sort((p,q)=>q.d.localeCompare(p.d));
+return `<div class=card>${inp("n",t("name"))}<div class=g2>${inp("a",t("amt"),"number")}<select id=c>${Object.keys(CAT).map(k=>`<option value=${k}>${CAT[k][en()]}</option>`).join("")}</select></div>${inp("d","","date","value="+iso(new Date()))}<button onclick="add('expense')">${t("add")}</button></div><div class=card>${lst("expense",a,x=>x.d.slice(5)+" "+x.n+" · <b>"+rs(x.a)+"</b>")}</div>`}
+function loanT(){return `<div class=card>${inp("n",t("name"))}<div class=g2>${inp("a",t("bal"),"number")}${inp("r",t("rate"),"number","step=0.1")}${inp("p",t("pay"),"number")}${inp("day",t("day"),"number","min=1 max=28")}</div><button onclick="add('loans')">${t("add")}</button></div>`+
+S.loans.map(l=>`<div class=card><div class=row><b>${l.n}</b><button class=x onclick="del('loans',${l.id})">✕</button></div><div class=mut>${rs(l.b)} · ${l.r}% · ${rs(l.p)} / ${t("mon")}</div><div class=mut>${t("unpaid")}</div>${[1,2,3].map(i=>{const b=l.b*Math.pow(1+l.r/1200,i);return `<div class=row><span>+${i} ${t("mon")}</span><span class=warn>${rs(b)} (+${rs(b-l.b)})</span></div>`}).join("")}<button onclick="paid(${l.id})">${t("paid")}</button></div>`).join("")}
+const billT=()=>`<div class=card>${inp("n",t("name"))}<div class=g2>${inp("a",t("amt"),"number")}${inp("day",t("day"),"number","min=1 max=28")}</div><button onclick="add('bills')">${t("add")}</button></div><div class=card>${lst("bills",S.bills,x=>x.n+" · <b>"+rs(x.a)+"</b> · "+x.day)}</div>`;
+const setT=()=>`<div class=card><b>${t("lang")}</b><select onchange="S.lang=this.value;done()"><option value=si ${S.lang=="si"?"selected":""}>සිංහල</option><option value=en ${S.lang=="en"?"selected":""}>English</option></select>
+<b>${t("ppl")}</b><input type=number value=${S.persons} onchange="S.persons=+this.value||1;done()">
+<b>${t("split")} % (${t("bank")} / ${t("cash")} / ${t("fun")})</b><div class=g2 style="grid-template-columns:repeat(3,1fr)">${S.split.map((p,i)=>`<input type=number value=${p} onchange="S.split[${i}]=+this.value;done()">`).join("")}</div></div>
+<div class=card><b>${t("prices")}</b>${S.prices.map((p,i)=>`<div class=row><span>${p[en()]}</span><input style="width:110px" type=number value=${p[2]} onchange="S.prices[${i}][2]=+this.value;done()"></div>`).join("")}</div><button onclick="notify(1)">${t("rem")}</button>`;
+function render(){const T={home,inc:incT,exp:expT,loan:loanT,bill:billT,set:setT};document.documentElement.lang=S.lang;
+$("main").innerHTML=`<h1>${t("app")}</h1>`+T[tab]();
+$("nav").innerHTML=Object.keys(T).map(k=>`<button class="${k==tab?"on":""}" onclick="tab='${k}';render()">${t(k)}</button>`).join("")}
+render();notify();
+</script>
+</body>
+</html>

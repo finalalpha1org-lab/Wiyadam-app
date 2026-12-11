@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences, household parameters, proportional surplus split, and custom Sri Lankan grocery price tracking table.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["si", "en"],
+          "description": "Active UI language (Sinhala or English)."
+        },
+        "persons": {
+          "type": "number",
+          "description": "Household size (1 to 20)."
+        },
+        "splitBank": {
+          "type": "number",
+          "description": "Proportional bank savings percentage weight (0 to 100)."
+        },
+        "splitCash": {
+          "type": "number",
+          "description": "Proportional cash-in-hand percentage weight (0 to 100)."
+        },
+        "splitFun": {
+          "type": "number",
+          "description": "Proportional leisure/hobbies percentage weight (0 to 100)."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether payment due-date reminders are enabled."
+        },
+        "marketPrices": {
+          "type": "array",
+          "description": "Bounded list (max 30) of tracked daily food and grocery prices in LKR with quantity and measuring unit (kg, g, mg, l, ml, unit, other)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "lang",
+        "persons",
+        "splitBank",
+        "splitCash",
+        "splitFun",
+        "notificationsEnabled",
+        "marketPrices",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IncomeEntry": {
+      "title": "IncomeEntry",
+      "description": "Monthly, daily wage, or supplementary income entry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Income source name (e.g. Monthly Salary, Side Income)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount in LKR (> 0)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["salary", "daily_wage", "business", "allowance", "other"],
+          "description": "Income classification."
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["monthly", "daily", "one_time"],
+          "description": "Recurrence cadence."
+        },
+        "daysPerMonth": {
+          "type": "number",
+          "description": "Multiplier days when frequency is daily (1 to 31)."
+        },
+        "month": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$",
+          "description": "Target month YYYY-MM."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "amount",
+        "category",
+        "frequency",
+        "daysPerMonth",
+        "month",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpenseEntry": {
+      "title": "ExpenseEntry",
+      "description": "Real daily or monthly expense entry entered by the user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "amount": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["food", "transport", "household", "health", "education", "other"]
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "hasReceipt": {
+          "type": "boolean"
+        },
+        "receiptName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "amount",
+        "category",
+        "date",
+        "notes",
+        "hasReceipt",
+        "receiptName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoanEntry": {
+      "title": "LoanEntry",
+      "description": "Tracked loan with balance, annual interest rate, monthly payment, due day, and 3-month unpaid interest projection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "balance": {
+          "type": "number"
+        },
+        "annualRate": {
+          "type": "number"
+        },
+        "monthlyPayment": {
+          "type": "number"
+        },
+        "dueDay": {
+          "type": "number"
+        },
+        "lastPaidMonth": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^(|\\d{4}-\\d{2})$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "balance",
+        "annualRate",
+        "monthlyPayment",
+        "dueDay",
+        "lastPaidMonth",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BillEntry": {
+      "title": "BillEntry",
+      "description": "Recurring monthly utility or service bill with due date, payment status, and receipt attachment metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["electricity", "water", "phone", "internet", "rent", "other"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "dueDay": {
+          "type": "number"
+        },
+        "lastPaidMonth": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^(|\\d{4}-\\d{2})$"
+        },
+        "hasReceipt": {
+          "type": "boolean"
+        },
+        "receiptName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "category",
+        "amount",
+        "dueDay",
+        "lastPaidMonth",
+        "hasReceipt",
+        "receiptName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReminderEntry": {
+      "title": "ReminderEntry",
+      "description": "Custom scheduled reminder for a specific date and time, optionally linked to a bill, loan, or expense.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "linkedType": {
+          "type": "string",
+          "enum": ["bill", "loan", "expense", "custom"]
+        },
+        "linkedId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "amount": {
+          "type": "number"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "date",
+        "time",
+        "linkedType",
+        "linkedId",
+        "amount",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user settings, household size, language, proportional allocation weights, and editable market food prices."
+    },
+    "/users/{userId}/incomes/{incomeId}": {
+      "schema": { "$ref": "#/entities/IncomeEntry" },
+      "description": "User's monthly, daily, or extra income records."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseEntry" },
+      "description": "User's real daily and monthly spending records."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanEntry" },
+      "description": "User's active loans with interest rates, due days, and payment tracking."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/BillEntry" },
+      "description": "User's recurring monthly bills with due days and receipt status."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderEntry" },
+      "description": "User-scheduled date and time reminders linked to bills, loans, expenses, or custom tasks."
+    }
+  }
+}

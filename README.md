@@ -1,11 +1,21 @@
-<div align="center">
+# Wiyadam Guide · වියදම් Guide
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Bilingual (Sinhala & English) personal finance tracker built with React, Vite, Tailwind CSS, PWA, Firebase (Auth + Firestore), and Capacitor Android APK support.
 
-  <h1>Built with AI Studio</h2>
+## Live Hosting on Firebase
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+1. Install Firebase CLI: `npm install -g firebase-tools`
+2. Log in and select your project (`cedar-continuum-3xctm`): `firebase login`
+3. Build and deploy:
+   ```bash
+   npm run build
+   firebase deploy
+   ```
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Building an Android APK via GitHub Actions
 
-</div>
+Push this repository to GitHub on `main` or `master`. The workflow at `.github/workflows/build-apk.yml` automatically:
+1. Runs `npm run build`
+2. Adds Capacitor Android (`@capacitor/android` + `@capacitor/local-notifications`)
+3. Compiles `./gradlew assembleDebug`
+4. Uploads `wiyadam-guide-debug-apk` as a downloadable build artifact under the **Actions** tab.
