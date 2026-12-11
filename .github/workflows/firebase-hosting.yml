@@ -1,0 +1,32 @@
+name: Deploy to Firebase Hosting & Firestore Rules
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  deploy-firebase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies & build
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm run lint
+          npm run build
+
+      - name: Deploy to Firebase Hosting & Rules
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0838247178 }}
+          channelId: live
+          projectId: gen-lang-client-0838247178
