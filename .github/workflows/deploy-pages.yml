@@ -30,8 +30,8 @@ jobs:
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
           npm run lint
-          # Use relative base path "./" so assets load correctly on any GitHub Pages repo URL subpath
-          VITE_BASE_PATH="./" npm run build
+          # Since your repository name is Wiyadam-app, the subpath base must be /Wiyadam-app/
+          VITE_BASE_PATH="/Wiyadam-app/" npm run build
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
 
