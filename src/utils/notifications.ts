@@ -99,7 +99,39 @@ export function sendWebNotification(title: string, body: string): boolean {
   if (typeof window !== 'undefined' && 'Notification' in window) {
     try {
       if (Notification.permission === 'granted') {
-        new Notification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192x192.png` });
+        const notif = new Notification(title, {
+          body,
+          icon: `${import.meta.env.BASE_URL}pwa-192x192.png`,
+          badge: `${import.meta.env.BASE_URL}pwa-192x192.png`,
+          tag: 'wiyadam-alert',
+          vibrate: [200, 100, 200],
+          silent: false,
+        } as NotificationOptions);
+        notif.onclick = () => {
+          window.focus();
+          notif.close();
+        };
+
+        // Play subtle web alert beep using Web Audio API for sound support
+        try {
+          const AudioContext = window.AudioContext || (window as unknown as { webkitAudioContext: typeof window.AudioContext }).webkitAudioContext;
+          if (AudioContext) {
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.5);
+          }
+        } catch {
+          // Ignore audio context autoplay restrictions
+        }
+
         return true;
       }
     } catch {
@@ -144,6 +176,8 @@ export async function requestAndSyncPaymentReminders(
         id: number;
         title: string;
         body: string;
+        sound?: string;
+        channelId?: string;
         schedule: {
           on?: { day: number; hour: number; minute: number };
           at?: Date;
@@ -160,6 +194,8 @@ export async function requestAndSyncPaymentReminders(
             lang === 'si'
               ? `${item.title} (${formatRs(item.amount)}) හෙට ගෙවිය යුතුයි`
               : `${item.title} (${formatRs(item.amount)}) is due tomorrow`,
+          sound: 'default',
+          channelId: 'wiyadam_reminders',
           schedule: { on: { day: prevDay, hour: 9, minute: 0 }, allowWhileIdle: true },
         });
         notifications.push({
@@ -169,6 +205,8 @@ export async function requestAndSyncPaymentReminders(
             lang === 'si'
               ? `${item.title} (${formatRs(item.amount)}) අද ගෙවිය යුතුයි`
               : `${item.title} (${formatRs(item.amount)}) is due today`,
+          sound: 'default',
+          channelId: 'wiyadam_reminders',
           schedule: { on: { day: item.day, hour: 9, minute: 0 }, allowWhileIdle: true },
         });
       });
@@ -183,6 +221,8 @@ export async function requestAndSyncPaymentReminders(
               id: 5000 + idx,
               title: appTitle,
               body: r.amount > 0 ? `${r.title} · ${formatRs(r.amount)}` : r.title,
+              sound: 'default',
+              channelId: 'wiyadam_reminders',
               schedule: { at: target, allowWhileIdle: true },
             });
           }
