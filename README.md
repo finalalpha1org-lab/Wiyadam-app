@@ -1,6 +1,34 @@
 # Wiyadam Guide · වියදම් Guide
 
-Bilingual (Sinhala & English) personal finance tracker built with React, Vite, Tailwind CSS, PWA, Firebase (Auth + Firestore), and Capacitor Android APK support.
+Bilingual (Sinhala & English) personal finance tracker built with React, Vite, Tailwind CSS, PWA, Express web server (`server.ts`), Firebase (Auth + Firestore), and Capacitor Android APK support.
+
+## Running & Publishing as a Live Website
+
+### 1. Local / Node.js Hosting (Cloud Run, Render, Railway, VPS)
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Build the frontend bundle:
+   ```bash
+   npm run build
+   ```
+3. Start the production Express web server (`server.ts` on port `3000` or `PORT`):
+   ```bash
+   npm start
+   ```
+   - Health check endpoint: `GET /api/health`
+   - Serves `dist/` with PWA `no-cache` headers for `index.html`, `sw.js`, and `manifest.webmanifest`, plus SPA routing fallback.
+   - If you host on a custom domain, add that domain to **Firebase Console → Authentication → Settings → Authorized domains** (project `gen-lang-client-0838247178`) so Google Cloud Sync login works there.
+
+### 2. Firebase Hosting (Static CDN with Free HTTPS)
+1. Install Firebase CLI: `npm install -g firebase-tools`
+2. Log in and select your project (`gen-lang-client-0838247178`): `firebase login`
+3. Build and deploy:
+   ```bash
+   npm run build
+   firebase deploy --only hosting
+   ```
 
 ## Building an Android APK via GitHub Actions
 
@@ -12,15 +40,3 @@ Bilingual (Sinhala & English) personal finance tracker built with React, Vite, T
    - Generates the native Android project, applies the app launcher icons, and runs `./gradlew assembleDebug`
    - Uploads `wiyadam-guide-debug-apk` (`wiyadam-guide-debug.apk`) under the workflow run's **Artifacts** section.
 3. Download `wiyadam-guide-debug-apk`, unzip it on your Android device (or transfer `wiyadam-guide-debug.apk`), and install it.
-
-> **Note on Google Cloud Sync inside the APK:** Local Mode and offline receipt storage work out of the box inside the APK. If you want Google Sign-In (`Cloud Sync`) in a custom domain or Play Store release build, make sure your Firebase Authentication authorized domains and app settings in Firebase Console (`gen-lang-client-0838247178`) are configured.
-
-## Live Hosting on Firebase
-
-1. Install Firebase CLI: `npm install -g firebase-tools`
-2. Log in and select your project (`gen-lang-client-0838247178`): `firebase login`
-3. Build and deploy:
-   ```bash
-   npm run build
-   firebase deploy
-   ```
