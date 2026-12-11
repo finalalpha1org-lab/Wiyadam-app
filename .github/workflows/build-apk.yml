@@ -13,6 +13,9 @@ jobs:
     name: Build Android Debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout repository
@@ -28,9 +31,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -62,21 +62,33 @@ jobs:
 
       - name: Apply Wiyadam Guide Android launcher icons
         run: |
-          if command -v convert >/dev/null 2>&1 && [ -f "public/pwa-512x512.png" ]; then
+          IMG_CMD=""
+          if command -v magick >/dev/null 2>&1; then
+            IMG_CMD="magick"
+          elif command -v convert >/dev/null 2>&1; then
+            IMG_CMD="convert"
+          fi
+          if [ -n "$IMG_CMD" ] && [ -f "public/pwa-512x512.png" ]; then
             RES_DIR="android/app/src/main/res"
             rm -rf "$RES_DIR/mipmap-anydpi-v26"
             for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
               DENSITY="${pair%%:*}"
               SIZE="${pair##*:}"
               mkdir -p "$RES_DIR/mipmap-$DENSITY"
-              convert "public/pwa-512x512.png" -resize "${SIZE}x${SIZE}" "$RES_DIR/mipmap-$DENSITY/ic_launcher.png"
-              cp "$RES_DIR/mipmap-$DENSITY/ic_launcher.png" "$RES_DIR/mipmap-$DENSITY/ic_launcher_round.png"
+              "$IMG_CMD" "public/pwa-512x512.png" -resize "${SIZE}x${SIZE}" "$RES_DIR/mipmap-$DENSITY/ic_launcher.png" || true
+              cp "$RES_DIR/mipmap-$DENSITY/ic_launcher.png" "$RES_DIR/mipmap-$DENSITY/ic_launcher_round.png" || true
             done
           fi
 
-      - name: Accept Android SDK licenses & build Debug APK
+      - name: Configure Android SDK licenses & build Debug APK
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -r | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
+          fi
+          echo "sdk.dir=$SDK_ROOT" > android/local.properties
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
