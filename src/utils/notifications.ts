@@ -99,7 +99,7 @@ export function sendWebNotification(title: string, body: string): boolean {
   if (typeof window !== 'undefined' && 'Notification' in window) {
     try {
       if (Notification.permission === 'granted') {
-        new Notification(title, { body, icon: '/pwa-192x192.png' });
+        new Notification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192x192.png` });
         return true;
       }
     } catch {
@@ -213,7 +213,7 @@ export async function requestAndSyncPaymentReminders(
             .slice(0, 2)
             .map((u) => `${u.title} · ${formatRs(u.amount)}`)
             .join(' | ');
-          new Notification(appTitle, { body, icon: '/pwa-192x192.png' });
+          new Notification(appTitle, { body, icon: `${import.meta.env.BASE_URL}pwa-192x192.png` });
           localStorage.setItem(LAST_WEB_NOTIFY_KEY, today);
         } else if (askPermission) {
           new Notification(appTitle, {
@@ -221,7 +221,7 @@ export async function requestAndSyncPaymentReminders(
               lang === 'si'
                 ? 'ණය සහ බිල්පත් මතක් කිරීම් සක්‍රීයයි.'
                 : 'Loan and bill due-date reminders are active.',
-            icon: '/pwa-192x192.png',
+            icon: `${import.meta.env.BASE_URL}pwa-192x192.png`,
           });
         }
         return { enabled: true, channel: 'web' };
@@ -282,7 +282,7 @@ export async function triggerTestNotification(
         perm = await Notification.requestPermission();
       }
       if (perm === 'granted') {
-        new Notification(title, { body, icon: '/pwa-192x192.png' });
+        new Notification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192x192.png` });
         return { sentNative: true, title, body };
       }
     } catch {

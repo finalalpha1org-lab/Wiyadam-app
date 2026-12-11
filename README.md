@@ -4,7 +4,14 @@ Bilingual (Sinhala & English) personal finance tracker built with React, Vite, T
 
 ## Running & Publishing as a Live Website
 
-### 1. Local / Node.js Hosting (Cloud Run, Render, Railway, VPS)
+### 1. GitHub Pages (100% Free & Automatic from GitHub)
+1. Make sure your GitHub repository is **Public** (free GitHub accounts include unlimited free GitHub Pages hosting for public/open-source repos).
+2. In your GitHub repo, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Push to `main` (or run **Actions → Deploy Website to GitHub Pages**). Your live website will be published automatically at:
+   `https://finalalpha1org-lab.github.io/Wiyadam-Guide/`
+4. To enable Google Cloud Sync on that URL, add `finalalpha1org-lab.github.io` under **Firebase Console → Authentication → Settings → Authorized domains** (project `gen-lang-client-0838247178`).
+
+### 2. Local / Node.js Hosting (Cloud Run, Render, Railway, VPS)
 1. Install dependencies:
    ```bash
    npm install
