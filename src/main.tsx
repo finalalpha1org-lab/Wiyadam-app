@@ -4,9 +4,13 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
 
-if (import.meta.env.PROD) {
+const isCapacitorNative = Boolean(
+  (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+);
+
+if (import.meta.env.PROD && !isCapacitorNative) {
   registerSW({ immediate: true });
-} else if ('serviceWorker' in navigator) {
+} else if (!import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.getRegistrations().then((registrations) => {
     registrations.forEach((registration) => {
       void registration.unregister();

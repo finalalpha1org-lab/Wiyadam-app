@@ -2,6 +2,10 @@ node_modules/
 build/
 dist/
 coverage/
+android/
+release-apk/
+.aistudio/
+.playwright-cli/
 .DS_Store
 *.log
 .env*
