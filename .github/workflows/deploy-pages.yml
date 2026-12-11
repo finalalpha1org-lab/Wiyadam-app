@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: "pages"
   cancel-in-progress: false
 
 jobs:
@@ -26,28 +26,22 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Set up GitHub Pages
-        id: pages
-        uses: actions/configure-pages@v5
-
       - name: Install dependencies & build for GitHub Pages
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
           npm run lint
-          RAW_BASE="${{ steps.pages.outputs.base_path }}"
-          if [ -z "$RAW_BASE" ] || [ "$RAW_BASE" = "/" ]; then
-            BASE_PATH="/"
-          else
-            BASE_PATH="${RAW_BASE%/}/"
-          fi
-          VITE_BASE_PATH="$BASE_PATH" npm run build
+          # Since repository name is Wiyadam-Guide, set base path explicitly for GitHub Pages subpath hosting
+          VITE_BASE_PATH="/Wiyadam-Guide/" npm run build
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
 
-      - name: Upload GitHub Pages artifact
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: 'dist'
 
   deploy:
     environment:
