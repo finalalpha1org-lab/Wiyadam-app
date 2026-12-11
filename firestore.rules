@@ -203,7 +203,7 @@ service cloud.firestore {
 
       match /incomes/{incomeId} {
         allow get: if isValidId(userId) && isValidId(incomeId) && isVerifiedOwner(userId);
-        allow list: if isValidId(userId) && isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
         allow create: if isValidId(userId) && isValidId(incomeId)
           && isVerifiedOwner(userId)
           && isValidIncome(incoming(), userId)
@@ -224,7 +224,7 @@ service cloud.firestore {
 
       match /expenses/{expenseId} {
         allow get: if isValidId(userId) && isValidId(expenseId) && isVerifiedOwner(userId);
-        allow list: if isValidId(userId) && isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
         allow create: if isValidId(userId) && isValidId(expenseId)
           && isVerifiedOwner(userId)
           && isValidExpense(incoming(), userId)
@@ -245,7 +245,7 @@ service cloud.firestore {
 
       match /loans/{loanId} {
         allow get: if isValidId(userId) && isValidId(loanId) && isVerifiedOwner(userId);
-        allow list: if isValidId(userId) && isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
         allow create: if isValidId(userId) && isValidId(loanId)
           && isVerifiedOwner(userId)
           && isValidLoan(incoming(), userId)
@@ -269,7 +269,7 @@ service cloud.firestore {
 
       match /bills/{billId} {
         allow get: if isValidId(userId) && isValidId(billId) && isVerifiedOwner(userId);
-        allow list: if isValidId(userId) && isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
         allow create: if isValidId(userId) && isValidId(billId)
           && isVerifiedOwner(userId)
           && isValidBill(incoming(), userId)
@@ -293,7 +293,7 @@ service cloud.firestore {
 
       match /reminders/{reminderId} {
         allow get: if isValidId(userId) && isValidId(reminderId) && isVerifiedOwner(userId);
-        allow list: if isValidId(userId) && isVerifiedOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
         allow create: if isValidId(userId) && isValidId(reminderId)
           && isVerifiedOwner(userId)
           && isValidReminder(incoming(), userId)
