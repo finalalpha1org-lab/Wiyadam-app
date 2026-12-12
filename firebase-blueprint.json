@@ -40,6 +40,25 @@
           "type": "array",
           "description": "Bounded list (max 30) of tracked daily food and grocery prices in LKR with quantity and measuring unit (kg, g, mg, l, ml, unit, other)."
         },
+        "workspaceMode": {
+          "type": "string",
+          "enum": ["personal", "business"],
+          "description": "Active workspace mode (personal household vs solo business/shop)."
+        },
+        "businessName": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Customizable business or shop display name."
+        },
+        "businessType": {
+          "type": "string",
+          "enum": ["grocery", "food_shop", "custom"],
+          "description": "Solo business template classification."
+        },
+        "counterCashInput": {
+          "type": "number",
+          "description": "Last entered cash drawer/counter amount for net profit breakdown."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -358,12 +377,296 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "BusinessProduct": {
+      "title": "BusinessProduct",
+      "description": "Customizable shop or eatery inventory item with stock level, cost price, and selling price.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["kg", "g", "l", "ml", "unit", "packet", "portion", "other"]
+        },
+        "stockQty": {
+          "type": "number"
+        },
+        "lowStockAlert": {
+          "type": "number"
+        },
+        "costPrice": {
+          "type": "number"
+        },
+        "sellingPrice": {
+          "type": "number"
+        },
+        "updatedDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "category",
+        "unit",
+        "stockQty",
+        "lowStockAlert",
+        "costPrice",
+        "sellingPrice",
+        "updatedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessSale": {
+      "title": "BusinessSale",
+      "description": "Recorded shop sale with optional linked product, customer name, payment status (paid or credit), and profit snapshot.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "quantitySold": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["kg", "g", "l", "ml", "unit", "packet", "portion", "other"]
+        },
+        "costPricePerUnit": {
+          "type": "number"
+        },
+        "sellingPricePerUnit": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "costTotal": {
+          "type": "number"
+        },
+        "profit": {
+          "type": "number"
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid", "credit"]
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "productId",
+        "productName",
+        "quantitySold",
+        "unit",
+        "costPricePerUnit",
+        "sellingPricePerUnit",
+        "totalAmount",
+        "costTotal",
+        "profit",
+        "customerName",
+        "paymentStatus",
+        "date",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessExpense": {
+      "title": "BusinessExpense",
+      "description": "Shop operating expense or stock restock purchase entry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["stock_purchase", "utilities", "rent", "transport", "salary", "other"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "category",
+        "amount",
+        "date",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectReview": {
+      "title": "DirectReview",
+      "description": "Direct user review, bug report, or feedback with rating, category, optional contact info, and up to 2 compressed screenshot attachments.",
+      "type": "object",
+      "properties": {
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["praise", "suggestion", "bug", "question"],
+          "description": "Feedback classification."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 2000,
+          "description": "Review or feedback text."
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional display name of reviewer."
+        },
+        "replyEmail": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional contact email if user requests a reply."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["si", "en"],
+          "description": "UI language active when review was submitted."
+        },
+        "workspaceMode": {
+          "type": "string",
+          "enum": ["personal", "business"],
+          "description": "Workspace mode active when review was submitted."
+        },
+        "appVersion": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Client application version string."
+        },
+        "attachmentCount": {
+          "type": "number",
+          "description": "Number of attached screenshots (0 to 2)."
+        },
+        "attachments": {
+          "type": "array",
+          "description": "Bounded list (max 2) of compressed image screenshot attachments (filename + base64 dataUrl)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "read"],
+          "description": "Owner review inbox read status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "rating",
+        "category",
+        "message",
+        "senderName",
+        "replyEmail",
+        "lang",
+        "workspaceMode",
+        "appVersion",
+        "attachmentCount",
+        "attachments",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserSettings" },
-      "description": "Per-user settings, household size, language, proportional allocation weights, and editable market food prices."
+      "description": "Per-user settings, household size, language, proportional allocation weights, business profile, and editable market food prices."
     },
     "/users/{userId}/incomes/{incomeId}": {
       "schema": { "$ref": "#/entities/IncomeEntry" },
@@ -384,6 +687,22 @@
     "/users/{userId}/reminders/{reminderId}": {
       "schema": { "$ref": "#/entities/ReminderEntry" },
       "description": "User-scheduled date and time reminders linked to bills, loans, expenses, or custom tasks."
+    },
+    "/users/{userId}/businessProducts/{productId}": {
+      "schema": { "$ref": "#/entities/BusinessProduct" },
+      "description": "User's shop inventory items with stock levels, cost price, and selling price."
+    },
+    "/users/{userId}/businessSales/{saleId}": {
+      "schema": { "$ref": "#/entities/BusinessSale" },
+      "description": "User's business sales records with customer tracking and paid/credit status."
+    },
+    "/users/{userId}/businessExpenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/BusinessExpense" },
+      "description": "User's business operating expenses and stock purchase logs."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/DirectReview" },
+      "description": "Write-only-for-users / owner-read-only direct app reviews and screenshot attachments."
     }
   }
 }

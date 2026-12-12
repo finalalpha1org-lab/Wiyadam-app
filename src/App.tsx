@@ -1,19 +1,28 @@
 import { User, onAuthStateChanged } from 'firebase/auth';
 import {
   Bell,
+  Briefcase,
   Cloud,
   Download,
   Home,
   Landmark,
   LogOut,
   Moon,
+  Package,
   Receipt,
   Settings,
+  ShoppingBag,
+  Store,
   Sun,
+  User as UserIcon,
   Wallet,
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
+import { BusinessExpensesTab } from './components/BusinessExpensesTab';
+import { BusinessOverviewTab } from './components/BusinessOverviewTab';
+import { BusinessSalesTab } from './components/BusinessSalesTab';
+import { BusinessStockTab } from './components/BusinessStockTab';
 import { ExpensesTab } from './components/ExpensesTab';
 import { IncomeTab } from './components/IncomeTab';
 import { ObligationsTab } from './components/ObligationsTab';
@@ -23,28 +32,41 @@ import { ReminderModal, ReminderPreset } from './components/ReminderModal';
 import { SettingsTab } from './components/SettingsTab';
 import {
   addCloudBill,
+  addCloudBusinessExpense,
+  addCloudBusinessProductsBatch,
+  addCloudBusinessSale,
   addCloudExpense,
   addCloudIncome,
   addCloudLoan,
   addCloudReminder,
   auth,
+  deleteCloudBusinessSale,
   deleteCloudDoc,
+  deleteOwnerReview,
   ensureUserProfile,
   generateSafeId,
+  markCloudBusinessSalePaid,
+  markOwnerReviewStatus,
+  restockCloudBusinessProduct,
   saveCloudSettings,
   signInWithGoogle,
   signOutAccount,
+  subscribeOwnerReviews,
   subscribeUserWorkspace,
   syncLocalBundleToCloud,
   updateCloudBillPaid,
   updateCloudLoanPayment,
   updateCloudReminderCompleted,
+  upsertCloudBusinessProduct,
 } from './firebase';
 import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
 import { COPY, tr } from './i18n';
 import {
   AppTab,
   BillEntry,
+  BusinessExpense,
+  BusinessProduct,
+  BusinessSale,
   DEFAULT_SETTINGS,
   ExpenseEntry,
   IncomeEntry,
@@ -54,7 +76,10 @@ import {
   ReminderEntry,
   ThemeMode,
   UserSettings,
+  WorkspaceMode,
 } from './types';
+import { deductStockQuantity, restoreStockQuantity } from './utils/business';
+import { DirectReviewRecord } from './utils/review';
 import {
   calculateDashboardMetrics,
   formatRs,
@@ -79,6 +104,9 @@ interface LocalWorkspace {
   loans: LoanEntry[];
   bills: BillEntry[];
   reminders: ReminderEntry[];
+  businessProducts: BusinessProduct[];
+  businessSales: BusinessSale[];
+  businessExpenses: BusinessExpense[];
 }
 
 function loadLocalWorkspace(): LocalWorkspace {
@@ -97,6 +125,9 @@ function loadLocalWorkspace(): LocalWorkspace {
         loans: Array.isArray(parsed.loans) ? parsed.loans : [],
         bills: Array.isArray(parsed.bills) ? parsed.bills : [],
         reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+        businessProducts: Array.isArray(parsed.businessProducts) ? parsed.businessProducts : [],
+        businessSales: Array.isArray(parsed.businessSales) ? parsed.businessSales : [],
+        businessExpenses: Array.isArray(parsed.businessExpenses) ? parsed.businessExpenses : [],
       };
     }
   } catch {
@@ -109,13 +140,18 @@ function loadLocalWorkspace(): LocalWorkspace {
     loans: [],
     bills: [],
     reminders: [],
+    businessProducts: [],
+    businessSales: [],
+    businessExpenses: [],
   };
 }
 
 export default function App() {
   const initialLocal = useMemo(() => loadLocalWorkspace(), []);
 
-  const [tab, setTab] = useState<AppTab>('overview');
+  const [tab, setTab] = useState<AppTab>(() =>
+    initialLocal.settings.workspaceMode === 'business' ? 'biz_overview' : 'overview',
+  );
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
@@ -133,6 +169,9 @@ export default function App() {
   const [cloudLoans, setCloudLoans] = useState<LoanEntry[]>([]);
   const [cloudBills, setCloudBills] = useState<BillEntry[]>([]);
   const [cloudReminders, setCloudReminders] = useState<ReminderEntry[]>([]);
+  const [cloudBizProducts, setCloudBizProducts] = useState<BusinessProduct[]>([]);
+  const [cloudBizSales, setCloudBizSales] = useState<BusinessSale[]>([]);
+  const [cloudBizExpenses, setCloudBizExpenses] = useState<BusinessExpense[]>([]);
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -146,6 +185,8 @@ export default function App() {
   const [reminderPreset, setReminderPreset] = useState<ReminderPreset | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [isReviewOwner, setIsReviewOwner] = useState(false);
+  const [ownerReviews, setOwnerReviews] = useState<DirectReviewRecord[]>([]);
 
   const isOnline = useOnlineStatus();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -161,7 +202,20 @@ export default function App() {
   const loans = isCloudMode ? cloudLoans : localData.loans;
   const bills = isCloudMode ? cloudBills : localData.bills;
   const reminders = isCloudMode ? cloudReminders : localData.reminders;
+  const businessProducts = isCloudMode ? cloudBizProducts : localData.businessProducts;
+  const businessSales = isCloudMode ? cloudBizSales : localData.businessSales;
+  const businessExpenses = isCloudMode ? cloudBizExpenses : localData.businessExpenses;
   const lang: Language = settings.lang;
+  const workspaceMode: WorkspaceMode = settings.workspaceMode === 'business' ? 'business' : 'personal';
+
+  useEffect(() => {
+    if (tab === 'settings') return;
+    if (workspaceMode === 'business' && !tab.startsWith('biz_')) {
+      setTab('biz_overview');
+    } else if (workspaceMode === 'personal' && tab.startsWith('biz_')) {
+      setTab('overview');
+    }
+  }, [workspaceMode, tab]);
 
   // Apply Tailwind v4 dark class & HTML lang attribute
   useEffect(() => {
@@ -219,6 +273,9 @@ export default function App() {
       onLoans: (items) => active && setCloudLoans(items),
       onBills: (items) => active && setCloudBills(items),
       onReminders: (items) => active && setCloudReminders(items),
+      onBusinessProducts: (items) => active && setCloudBizProducts(items),
+      onBusinessSales: (items) => active && setCloudBizSales(items),
+      onBusinessExpenses: (items) => active && setCloudBizExpenses(items),
       onError: (err) => {
         if (active && !isTransientOfflineError(err)) {
           setCloudError(err);
@@ -231,6 +288,32 @@ export default function App() {
       unsub();
     };
   }, [authReady, user?.uid]);
+
+  // Owner-only Review Inbox subscription (firestore.rules enforces verified owner access server-side)
+  useEffect(() => {
+    if (!authReady || !user || !user.emailVerified) {
+      setIsReviewOwner(false);
+      setOwnerReviews([]);
+      return;
+    }
+    let active = true;
+    const unsub = subscribeOwnerReviews(
+      (items) => {
+        if (!active) return;
+        setIsReviewOwner(true);
+        setOwnerReviews(items);
+      },
+      () => {
+        if (!active) return;
+        setIsReviewOwner(false);
+        setOwnerReviews([]);
+      },
+    );
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [authReady, user?.uid, user?.emailVerified]);
 
   // Keep native/browser reminders synced whenever obligations or custom reminders update
   useEffect(() => {
@@ -271,7 +354,10 @@ export default function App() {
       localData.expenses.length > 0 ||
       localData.loans.length > 0 ||
       localData.bills.length > 0 ||
-      localData.reminders.length > 0);
+      localData.reminders.length > 0 ||
+      localData.businessProducts.length > 0 ||
+      localData.businessSales.length > 0 ||
+      localData.businessExpenses.length > 0);
 
   const handleSyncLocalToCloud = async () => {
     if (!user) return;
@@ -285,6 +371,9 @@ export default function App() {
         loans: [],
         bills: [],
         reminders: [],
+        businessProducts: [],
+        businessSales: [],
+        businessExpenses: [],
       }));
     } finally {
       setSyncingLocal(false);
@@ -475,13 +564,207 @@ export default function App() {
     }
   };
 
-  const navItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
+  const handleSwitchWorkspaceMode = async (mode: WorkspaceMode) => {
+    await handleUpdateSettings({ ...settings, workspaceMode: mode });
+    if (mode === 'business') {
+      if (!tab.startsWith('biz_') && tab !== 'settings') {
+        setTab('biz_overview');
+      }
+    } else if (tab.startsWith('biz_')) {
+      setTab('overview');
+    }
+  };
+
+  // Business Mode Handlers
+  const handleSaveBusinessProduct = async (product: BusinessProduct, isEdit: boolean) => {
+    if (isCloudMode && user) {
+      await upsertCloudBusinessProduct(user.uid, product, isEdit);
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessProducts: isEdit
+          ? prev.businessProducts.map((p) => (p.id === product.id ? product : p))
+          : [product, ...prev.businessProducts],
+      }));
+    }
+  };
+
+  const handleLoadStarterProducts = async (items: BusinessProduct[]) => {
+    if (isCloudMode && user) {
+      await addCloudBusinessProductsBatch(user.uid, items);
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessProducts: [...items, ...prev.businessProducts],
+      }));
+    }
+  };
+
+  const handleRestockBusinessProduct = async (
+    product: BusinessProduct,
+    addedQty: number,
+    newCostPrice: number,
+    newSellingPrice: number,
+    logExpense?: Omit<BusinessExpense, 'id'>,
+  ) => {
+    const nextQty = Math.round((product.stockQty + addedQty) * 1000) / 1000;
+    const expenseEntry: BusinessExpense | undefined = logExpense
+      ? { id: generateSafeId('bexp'), ...logExpense }
+      : undefined;
+
+    if (isCloudMode && user) {
+      await restockCloudBusinessProduct(
+        user.uid,
+        product.id,
+        nextQty,
+        newCostPrice,
+        newSellingPrice,
+        expenseEntry,
+      );
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessProducts: prev.businessProducts.map((p) =>
+          p.id === product.id
+            ? {
+                ...p,
+                stockQty: nextQty,
+                costPrice: newCostPrice,
+                sellingPrice: newSellingPrice,
+                updatedAt: todayIso(),
+              }
+            : p,
+        ),
+        businessExpenses: expenseEntry
+          ? [expenseEntry, ...prev.businessExpenses]
+          : prev.businessExpenses,
+      }));
+    }
+  };
+
+  const handleDeleteBusinessProduct = async (id: string) => {
+    if (isCloudMode && user) {
+      await deleteCloudDoc(user.uid, 'businessProducts', id);
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessProducts: prev.businessProducts.filter((p) => p.id !== id),
+      }));
+    }
+  };
+
+  const handleRecordBusinessSale = async (
+    sale: BusinessSale,
+    linkedProduct?: BusinessProduct,
+  ) => {
+    const nextStock = linkedProduct
+      ? deductStockQuantity(linkedProduct.stockQty, sale.quantitySold)
+      : null;
+    const today = todayIso();
+
+    if (isCloudMode && user) {
+      await addCloudBusinessSale(
+        user.uid,
+        sale,
+        linkedProduct && nextStock !== null
+          ? { id: linkedProduct.id, stockQty: nextStock, updatedDate: today }
+          : undefined,
+      );
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessSales: [sale, ...prev.businessSales],
+        businessProducts:
+          linkedProduct && nextStock !== null
+            ? prev.businessProducts.map((p) =>
+                p.id === linkedProduct.id ? { ...p, stockQty: nextStock, updatedAt: today } : p,
+              )
+            : prev.businessProducts,
+      }));
+    }
+  };
+
+  const handleMarkBusinessCreditPaid = async (saleId: string) => {
+    if (isCloudMode && user) {
+      await markCloudBusinessSalePaid(user.uid, saleId);
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessSales: prev.businessSales.map((s) =>
+          s.id === saleId ? { ...s, paymentStatus: 'paid' } : s,
+        ),
+      }));
+    }
+  };
+
+  const handleDeleteBusinessSale = async (sale: BusinessSale) => {
+    const linked = sale.productId
+      ? businessProducts.find((p) => p.id === sale.productId)
+      : undefined;
+    const restoredQty = linked ? restoreStockQuantity(linked.stockQty, sale.quantitySold) : null;
+    const today = todayIso();
+
+    if (isCloudMode && user) {
+      await deleteCloudBusinessSale(
+        user.uid,
+        sale.id,
+        linked && restoredQty !== null
+          ? { id: linked.id, stockQty: restoredQty, updatedDate: today }
+          : undefined,
+      );
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessSales: prev.businessSales.filter((s) => s.id !== sale.id),
+        businessProducts:
+          linked && restoredQty !== null
+            ? prev.businessProducts.map((p) =>
+                p.id === linked.id ? { ...p, stockQty: restoredQty, updatedAt: today } : p,
+              )
+            : prev.businessProducts,
+      }));
+    }
+  };
+
+  const handleAddBusinessExpense = async (entry: BusinessExpense) => {
+    if (isCloudMode && user) {
+      await addCloudBusinessExpense(user.uid, entry);
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessExpenses: [entry, ...prev.businessExpenses],
+      }));
+    }
+  };
+
+  const handleDeleteBusinessExpense = async (id: string) => {
+    if (isCloudMode && user) {
+      await deleteCloudDoc(user.uid, 'businessExpenses', id);
+    } else {
+      setLocalData((prev) => ({
+        ...prev,
+        businessExpenses: prev.businessExpenses.filter((e) => e.id !== id),
+      }));
+    }
+  };
+
+  const personalNavItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: tr(COPY.nav.overview, lang), icon: <Home className="w-5 h-5" /> },
     { id: 'income', label: tr(COPY.nav.income, lang), icon: <Wallet className="w-5 h-5" /> },
     { id: 'expenses', label: tr(COPY.nav.expenses, lang), icon: <Receipt className="w-5 h-5" /> },
     { id: 'obligations', label: tr(COPY.nav.obligations, lang), icon: <Landmark className="w-5 h-5" /> },
     { id: 'settings', label: tr(COPY.nav.settings, lang), icon: <Settings className="w-5 h-5" /> },
   ];
+
+  const businessNavItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
+    { id: 'biz_overview', label: tr(COPY.bizNav.overview, lang), icon: <Store className="w-5 h-5" /> },
+    { id: 'biz_sales', label: tr(COPY.bizNav.sales, lang), icon: <ShoppingBag className="w-5 h-5" /> },
+    { id: 'biz_stock', label: tr(COPY.bizNav.stock, lang), icon: <Package className="w-5 h-5" /> },
+    { id: 'biz_expenses', label: tr(COPY.bizNav.expenses, lang), icon: <Receipt className="w-5 h-5" /> },
+    { id: 'settings', label: tr(COPY.bizNav.settings, lang), icon: <Settings className="w-5 h-5" /> },
+  ];
+
+  const navItems = workspaceMode === 'business' ? businessNavItems : personalNavItems;
 
   return (
     <div className="min-h-screen bg-[#F4F6F8] dark:bg-[#0B111A] text-slate-900 dark:text-slate-100 pb-24 md:pb-12">
@@ -490,7 +773,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           <button
             type="button"
-            onClick={() => setTab('overview')}
+            onClick={() => setTab(workspaceMode === 'business' ? 'biz_overview' : 'overview')}
             className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
           >
             {tr(COPY.brand, lang)}
@@ -544,16 +827,50 @@ export default function App() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
-        {/* Workspace Toolbar (Language, Theme, Install, Cloud Sync Status) */}
+        {/* Workspace Toolbar (Mode Switch, Language, Theme, Install, Cloud Sync Status) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-mono-num">{todayIso()}</span>
-            <span className="mx-2" aria-hidden="true">
-              ·
-            </span>
-            <span>
-              {isCloudMode ? tr(COPY.auth.cloudSynced, lang) : tr(COPY.auth.localMode, lang)}
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Personal vs Business Mode Switcher */}
+            <div
+              className="inline-flex items-center p-0.5 rounded-xl bg-slate-200/80 dark:bg-slate-800/90"
+              role="group"
+              aria-label="Workspace mode"
+            >
+              <button
+                type="button"
+                onClick={() => void handleSwitchWorkspaceMode('personal')}
+                className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  workspaceMode === 'personal'
+                    ? 'bg-white dark:bg-[#131C29] text-slate-900 dark:text-slate-100 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <UserIcon className="w-3.5 h-3.5" />
+                <span>{tr(COPY.workspace.personal, lang)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSwitchWorkspaceMode('business')}
+                className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  workspaceMode === 'business'
+                    ? 'bg-[#0B7A75] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>{tr(COPY.workspace.business, lang)}</span>
+              </button>
+            </div>
+
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-mono-num">{todayIso()}</span>
+              <span className="mx-2" aria-hidden="true">
+                ·
+              </span>
+              <span>
+                {isCloudMode ? tr(COPY.auth.cloudSynced, lang) : tr(COPY.auth.localMode, lang)}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -736,7 +1053,12 @@ export default function App() {
           <SettingsTab
             lang={lang}
             theme={theme}
+            workspaceMode={workspaceMode}
             settings={settings}
+            isOwnerInboxVisible={isReviewOwner}
+            ownerReviews={ownerReviews}
+            onMarkReviewStatus={markOwnerReviewStatus}
+            onDeleteOwnerReview={deleteOwnerReview}
             onUpdateSettings={handleUpdateSettings}
             onToggleTheme={setTheme}
             onEnableReminders={() =>
@@ -748,6 +1070,54 @@ export default function App() {
               setTimeout(() => setReminderToast(null), 4500);
               return res;
             }}
+          />
+        )}
+
+        {/* Business / Shop Mode Views */}
+        {tab === 'biz_overview' && (
+          <BusinessOverviewTab
+            lang={lang}
+            settings={settings}
+            products={businessProducts}
+            sales={businessSales}
+            expenses={businessExpenses}
+            onNavigate={setTab}
+            onUpdateSettings={handleUpdateSettings}
+          />
+        )}
+
+        {tab === 'biz_stock' && (
+          <BusinessStockTab
+            lang={lang}
+            businessType={settings.businessType || 'grocery'}
+            products={businessProducts}
+            onSaveProduct={handleSaveBusinessProduct}
+            onRestockProduct={handleRestockBusinessProduct}
+            onDeleteProduct={handleDeleteBusinessProduct}
+            onLoadStarterProducts={handleLoadStarterProducts}
+            createId={generateSafeId}
+          />
+        )}
+
+        {tab === 'biz_sales' && (
+          <BusinessSalesTab
+            lang={lang}
+            products={businessProducts}
+            sales={businessSales}
+            onRecordSale={handleRecordBusinessSale}
+            onMarkCreditPaid={handleMarkBusinessCreditPaid}
+            onDeleteSale={handleDeleteBusinessSale}
+            createId={generateSafeId}
+          />
+        )}
+
+        {tab === 'biz_expenses' && (
+          <BusinessExpensesTab
+            lang={lang}
+            expenses={businessExpenses}
+            onAdd={handleAddBusinessExpense}
+            onDelete={handleDeleteBusinessExpense}
+            createId={generateSafeId}
           />
         )}
       </main>

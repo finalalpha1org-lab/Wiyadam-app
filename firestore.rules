@@ -29,6 +29,12 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
+    function isReviewAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'finalalpha1org@gmail.com';
+    }
+
     function parentUserExistsAfter(userId) {
       return existsAfter(/databases/$(database)/documents/users/$(userId));
     }
@@ -54,7 +60,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'lang', 'persons', 'splitBank', 'splitCash', 'splitFun',
-          'notificationsEnabled', 'marketPrices', 'createdAt', 'updatedAt'
+          'notificationsEnabled', 'marketPrices', 'workspaceMode',
+          'businessName', 'businessType', 'counterCashInput', 'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid.size() <= 128 && data.uid == userId
         && data.lang is string && data.lang.size() == 2 && (data.lang == 'si' || data.lang == 'en')
@@ -66,6 +73,10 @@ service cloud.firestore {
         && data.marketPrices is list
         && data.marketPrices.size() <= 30
         && (data.marketPrices.size() == 0 || isValidPriceItem(data.marketPrices[0]))
+        && (!('workspaceMode' in data) || (data.workspaceMode is string && data.workspaceMode.size() <= 16 && data.workspaceMode in ['personal', 'business']))
+        && (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 60))
+        && (!('businessType' in data) || (data.businessType is string && data.businessType.size() <= 20 && data.businessType in ['grocery', 'food_shop', 'custom']))
+        && (!('counterCashInput' in data) || (data.counterCashInput is number && data.counterCashInput >= 0 && data.counterCashInput <= 100000000))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -180,7 +191,135 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidBusinessProduct(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'category', 'unit', 'stockQty', 'lowStockAlert',
+          'costPrice', 'sellingPrice', 'updatedDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'category', 'unit', 'stockQty', 'lowStockAlert',
+          'costPrice', 'sellingPrice', 'updatedDate', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() <= 128 && data.uid == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.unit is string && data.unit.size() <= 16
+        && data.unit in ['kg', 'g', 'l', 'ml', 'unit', 'packet', 'portion', 'other']
+        && data.stockQty is number && data.stockQty >= 0 && data.stockQty <= 1000000
+        && data.lowStockAlert is number && data.lowStockAlert >= 0 && data.lowStockAlert <= 1000000
+        && data.costPrice is number && data.costPrice >= 0 && data.costPrice <= 100000000
+        && data.sellingPrice is number && data.sellingPrice > 0 && data.sellingPrice <= 100000000
+        && data.updatedDate is string && data.updatedDate.size() == 10 && data.updatedDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessSale(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'productId', 'productName', 'quantitySold', 'unit',
+          'costPricePerUnit', 'sellingPricePerUnit', 'totalAmount', 'costTotal',
+          'profit', 'customerName', 'paymentStatus', 'date', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'productId', 'productName', 'quantitySold', 'unit',
+          'costPricePerUnit', 'sellingPricePerUnit', 'totalAmount', 'costTotal',
+          'profit', 'customerName', 'paymentStatus', 'date', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() <= 128 && data.uid == userId
+        && data.productId is string && data.productId.size() <= 128
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 80
+        && data.quantitySold is number && data.quantitySold > 0 && data.quantitySold <= 1000000
+        && data.unit is string && data.unit.size() <= 16
+        && data.unit in ['kg', 'g', 'l', 'ml', 'unit', 'packet', 'portion', 'other']
+        && data.costPricePerUnit is number && data.costPricePerUnit >= 0 && data.costPricePerUnit <= 100000000
+        && data.sellingPricePerUnit is number && data.sellingPricePerUnit >= 0 && data.sellingPricePerUnit <= 100000000
+        && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 100000000
+        && data.costTotal is number && data.costTotal >= 0 && data.costTotal <= 100000000
+        && data.profit is number && data.profit >= -100000000 && data.profit <= 100000000
+        && data.customerName is string && data.customerName.size() <= 60
+        && data.paymentStatus is string && data.paymentStatus.size() <= 16
+        && data.paymentStatus in ['paid', 'credit']
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.notes is string && data.notes.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessExpense(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'title', 'category', 'amount', 'date', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'title', 'category', 'amount', 'date', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() <= 128 && data.uid == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.category is string && data.category.size() <= 24
+        && data.category in ['stock_purchase', 'utilities', 'rent', 'transport', 'salary', 'other']
+        && data.amount is number && data.amount > 0 && data.amount <= 100000000
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.notes is string && data.notes.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReviewAttachment(att) {
+      return att is map
+        && att.keys().hasAll(['filename', 'dataUrl'])
+        && att.keys().hasOnly(['filename', 'dataUrl'])
+        && att.filename is string && att.filename.size() >= 1 && att.filename.size() <= 64
+        && att.dataUrl is string && att.dataUrl.size() >= 20 && att.dataUrl.size() <= 380000
+        && att.dataUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidDirectReview(data) {
+      return data.keys().hasAll([
+          'rating', 'category', 'message', 'senderName', 'replyEmail',
+          'lang', 'workspaceMode', 'appVersion', 'attachmentCount',
+          'attachments', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'rating', 'category', 'message', 'senderName', 'replyEmail',
+          'lang', 'workspaceMode', 'appVersion', 'attachmentCount',
+          'attachments', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.category is string && data.category.size() <= 16
+        && data.category in ['praise', 'suggestion', 'bug', 'question']
+        && data.message is string && data.message.size() >= 3 && data.message.size() <= 2000
+        && data.senderName is string && data.senderName.size() <= 60
+        && data.replyEmail is string && data.replyEmail.size() <= 100
+        && data.lang is string && data.lang.size() == 2 && data.lang in ['si', 'en']
+        && data.workspaceMode is string && data.workspaceMode.size() <= 16 && data.workspaceMode in ['personal', 'business']
+        && data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 32
+        && data.attachmentCount is int && data.attachmentCount >= 0 && data.attachmentCount <= 2
+        && data.attachments is list && data.attachments.size() <= 2
+        && data.attachments.size() == data.attachmentCount
+        && (data.attachments.size() == 0 || isValidReviewAttachment(data.attachments[0]))
+        && (data.attachments.size() < 2 || isValidReviewAttachment(data.attachments[1]))
+        && data.status is string && data.status.size() <= 10 && data.status in ['new', 'read']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && isReviewAdmin();
+      allow list: if isReviewAdmin();
+      allow create: if isValidId(reviewId)
+        && isValidDirectReview(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reviewId)
+        && isReviewAdmin()
+        && isValidDirectReview(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(reviewId) && isReviewAdmin();
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && isVerifiedOwner(userId);
       allow list: if false;
@@ -197,7 +336,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'lang', 'persons', 'splitBank', 'splitCash', 'splitFun',
-          'notificationsEnabled', 'marketPrices', 'updatedAt'
+          'notificationsEnabled', 'marketPrices', 'workspaceMode',
+          'businessName', 'businessType', 'counterCashInput', 'updatedAt'
         ]);
       allow delete: if false;
 
@@ -313,6 +453,76 @@ service cloud.firestore {
             ])
           );
         allow delete: if isValidId(userId) && isValidId(reminderId) && isVerifiedOwner(userId);
+      }
+
+      match /businessProducts/{productId} {
+        allow get: if isValidId(userId) && isValidId(productId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(productId)
+          && isVerifiedOwner(userId)
+          && isValidBusinessProduct(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if isValidId(userId) && isValidId(productId)
+          && isVerifiedOwner(userId)
+          && isValidBusinessProduct(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['stockQty', 'updatedDate', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'stockQty', 'costPrice', 'sellingPrice', 'updatedDate', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'unit', 'stockQty', 'lowStockAlert',
+              'costPrice', 'sellingPrice', 'updatedDate', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(productId) && isVerifiedOwner(userId);
+      }
+
+      match /businessSales/{saleId} {
+        allow get: if isValidId(userId) && isValidId(saleId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(saleId)
+          && isVerifiedOwner(userId)
+          && isValidBusinessSale(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if isValidId(userId) && isValidId(saleId)
+          && isVerifiedOwner(userId)
+          && isValidBusinessSale(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().paymentStatus == 'credit'
+          && incoming().paymentStatus == 'paid'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(saleId) && isVerifiedOwner(userId);
+      }
+
+      match /businessExpenses/{expenseId} {
+        allow get: if isValidId(userId) && isValidId(expenseId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(expenseId)
+          && isVerifiedOwner(userId)
+          && isValidBusinessExpense(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if isValidId(userId) && isValidId(expenseId)
+          && isVerifiedOwner(userId)
+          && isValidBusinessExpense(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'amount', 'date', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(expenseId) && isVerifiedOwner(userId);
       }
     }
   }

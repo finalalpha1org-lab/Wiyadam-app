@@ -9,6 +9,7 @@ import {
   MarketPriceItem,
   ThemeMode,
   UserSettings,
+  WorkspaceMode,
 } from '../types';
 import {
   fromPerPersonDisplayValue,
@@ -17,11 +18,18 @@ import {
   perPersonDisplayUnit,
   toPerPersonDisplayValue,
 } from '../utils/finance';
+import { DirectReviewRecord } from '../utils/review';
+import { AboutReviewSection } from './AboutReviewSection';
 
 interface Props {
   lang: Language;
   theme: ThemeMode;
+  workspaceMode?: WorkspaceMode;
   settings: UserSettings;
+  isOwnerInboxVisible?: boolean;
+  ownerReviews?: DirectReviewRecord[];
+  onMarkReviewStatus?: (id: string, status: 'new' | 'read') => Promise<void>;
+  onDeleteOwnerReview?: (id: string) => Promise<void>;
   onUpdateSettings: (next: UserSettings) => Promise<void> | void;
   onToggleTheme: (next: ThemeMode) => void;
   onEnableReminders: () => Promise<{ enabled: boolean; channel: 'capacitor' | 'web' | 'in-app' }>;
@@ -89,7 +97,12 @@ const UNIT_KEYS: GroceryUnit[] = ['kg', 'g', 'mg', 'l', 'ml', 'unit', 'other'];
 export const SettingsTab: React.FC<Props> = ({
   lang,
   theme,
+  workspaceMode = 'personal',
   settings,
+  isOwnerInboxVisible = false,
+  ownerReviews = [],
+  onMarkReviewStatus,
+  onDeleteOwnerReview,
   onUpdateSettings,
   onToggleTheme,
   onEnableReminders,
@@ -258,7 +271,8 @@ export const SettingsTab: React.FC<Props> = ({
   };
 
   return (
-    <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="space-y-6">
+      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <section className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#131C29] border border-slate-200 dark:border-slate-800 p-6 space-y-5">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -727,7 +741,17 @@ export const SettingsTab: React.FC<Props> = ({
           </button>
         </div>
       </section>
-    </form>
+      </form>
+
+      <AboutReviewSection
+        lang={lang}
+        workspaceMode={workspaceMode}
+        isOwnerInboxVisible={isOwnerInboxVisible}
+        ownerReviews={ownerReviews}
+        onMarkReviewStatus={onMarkReviewStatus}
+        onDeleteOwnerReview={onDeleteOwnerReview}
+      />
+    </div>
   );
 };
 

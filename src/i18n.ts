@@ -239,6 +239,8 @@ export const COPY = {
   common: {
     delete: { si: 'මකන්න', en: 'Delete' },
     close: { si: 'වසන්න', en: 'Close' },
+    save: { si: 'සුරකින්න', en: 'Save' },
+    cancel: { si: 'අවලංගු කරන්න', en: 'Cancel' },
     searchPlaceholder: { si: 'සොයන්න...', en: 'Search entries...' },
     loading: { si: 'පූරණය වෙමින්...', en: 'Loading...' },
     offline: {
@@ -246,6 +248,224 @@ export const COPY = {
       en: 'Offline — using cached local data',
     },
     installApp: { si: 'ඇප් එක ස්ථාපනය කරන්න', en: 'Install App' },
+  },
+  workspace: {
+    personal: { si: 'පෞද්ගලික', en: 'Personal' },
+    business: { si: 'ව්‍යාපාර / කඩේ', en: 'Business / Shop' },
+  },
+  bizNav: {
+    overview: { si: 'සාරාංශය', en: 'Shop Hub' },
+    sales: { si: 'විකුණුම්', en: 'Sales' },
+    stock: { si: 'තොග / බඩු', en: 'Inventory' },
+    expenses: { si: 'වියදම්', en: 'Expenses' },
+    settings: { si: 'සැකසුම්', en: 'Settings' },
+  },
+  biz: {
+    shopNameLabel: { si: 'ව්‍යාපාරයේ නම (උදා: සමන් සිල්ලර කඩේ)', en: 'Business / Shop Name' },
+    shopTypeLabel: { si: 'ව්‍යාපාර වර්ගය', en: 'Business Type' },
+    defaultShopName: { si: 'මගේ ව්‍යාපාරය', en: 'My Business' },
+    customizeBtn: { si: 'ව්‍යාපාර විස්තර සකසන්න', en: 'Customize Business' },
+    loadStarterBtn: { si: 'ආදර්ශ බඩු ලැයිස්තුවක් දමන්න', en: 'Load Starter Items' },
+    starterLoaded: { si: 'ආදර්ශ බඩු එකතු කරන ලදී — ඔබට කැමති පරිදි වෙනස් කළ හැක.', en: 'Starter items added — customize prices & stock anytime.' },
+    periodToday: { si: 'අද', en: 'Today' },
+    periodMonth: { si: 'මේ මාසය', en: 'This Month' },
+    periodAll: { si: 'සියල්ල', en: 'All Time' },
+    quickSaleBtn: { si: 'විකුණුමක් දමන්න', en: 'Record Sale' },
+    quickStockBtn: { si: 'බඩු / තොග එකතු කරන්න', en: 'Add / Restock Item' },
+    quickExpenseBtn: { si: 'කඩේ වියදමක් දමන්න', en: 'Add Shop Expense' },
+    // Overview KPIs
+    netProfitTitle: { si: 'ශුද්ද ලාබය (Net Profit)', en: 'True Net Profit' },
+    netProfitFormula: {
+      si: 'මුළු විකුණුම් − බඩු වල මුල් මිල − කඩේ වියදම්',
+      en: 'Total Sales − Cost of Goods Sold − Shop Expenses',
+    },
+    totalSales: { si: 'මුළු විකුණුම් ආදායම', en: 'Total Sales Revenue' },
+    cashSales: { si: 'අතට ලැබුණු මුදල්', en: 'Cash Collected' },
+    creditSales: { si: 'ණයට දුන් (ලැබිය යුතු)', en: 'Credit Owed' },
+    cogsLabel: { si: 'විකිණු බඩු වල මුල් මිල', en: 'Original Cost (COGS)' },
+    grossProfitLabel: { si: 'දළ ලාභය (බඩු ලාභය)', en: 'Gross Profit' },
+    operatingExpLabel: { si: 'කඩේ වියදම් (බිල්/කුලී/ආදිය)', en: 'Shop Operating Expenses' },
+    restockExpLabel: { si: 'අලුතින් තොග ගත් වියදම්', en: 'Stock Purchases Logged' },
+    // Counter Cash vs Net Profit
+    counterTitle: { si: 'කවුන්ටරේ මුදල සහ ශුද්ද ලාබ විශ්ලේෂණය', en: 'Counter Cash vs. Net Profit Analyzer' },
+    counterSub: {
+      si: 'කවුන්ටරේ මුදල (උදා: රු. 100,000) ඇතුළත් කළ විට, එයින් බඩු මුල් මිලට වෙන් කළ යුතු කොටස සහ ඔබේ සැබෑ ශුද්ද ලාබය වෙනම බලන්න.',
+      en: 'Enter cash in your drawer (e.g. Rs. 100,000) to separate restock capital & shop costs from your true Net Profit.',
+    },
+    counterInputLabel: { si: 'දැන් කවුන්ටරේ ඇති මුදල (රු.)', en: 'Cash Currently in Counter (Rs.)' },
+    useRecordedCash: { si: 'සටහන් කළ කවුන්ටර් ශේෂය යොදන්න', en: 'Use Recorded Cash' },
+    counterProfitShare: { si: 'එයින් ඔබේ ශුද්ද ලාබය (Net Profit)', en: 'Your True Net Profit Share' },
+    counterCostShare: { si: 'ආපසු බඩු ගැනීමට හා වියදම් වලට', en: 'Set Aside for Stock Cost & Expenses' },
+    counterMarginFromSales: { si: 'ඔබේ සැබෑ විකුණුම් ලාභ ප්‍රතිශතය අනුව', en: 'Based on your recorded net profit margin' },
+    counterMarginFromCatalog: { si: 'ඔබේ බඩු ලැයිස්තුවේ මිල අනුව', en: 'Estimated from your item cost vs. selling prices' },
+    counterMarginEmpty: { si: 'ලාභ ප්‍රතිශතය ගණනය කිරීමට භාණ්ඩ හෝ විකුණුම් එකතු කරන්න.', en: 'Add products or sales to calculate counter profit breakdown.' },
+    stockCostValue: { si: 'තොගයේ ඇති බඩු වටිනාකම (මුල් මිල)', en: 'Inventory Value (At Cost)' },
+    stockRetailValue: { si: 'විකිණීමෙන් ලැබෙන මුළු වටිනාකම', en: 'Inventory Value (At Retail)' },
+    // Stock alerts
+    stockAlertsTitle: { si: 'තොග අවසන් හෝ අඩු වූ බඩු', en: 'Out-of-Stock & Low-Stock Alerts' },
+    allStockHealthy: { si: 'සියලුම භාණ්ඩ තොග ප්‍රමාණවත්ව ඇත.', en: 'All inventory items have healthy stock levels.' },
+    outOfStockBadge: { si: 'ඉවරයි!', en: 'Out of Stock!' },
+    lowStockBadge: { si: 'තොගය අඩුයි', en: 'Low Stock' },
+    inStockBadge: { si: 'තොග ඇත', en: 'In Stock' },
+    // Inventory / Products
+    addProductTitle: { si: 'නව භාණ්ඩයක් / කෑම වර්ගයක් එකතු කරන්න', en: 'Add Product / Menu Item' },
+    editProductTitle: { si: 'භාණ්ඩ විස්තර වෙනස් කරන්න', en: 'Edit Item' },
+    productNameLabel: { si: 'භාණ්ඩයේ නම (උදා: සුදු කැකුළු සහල් / කොත්තු)', en: 'Item Name (e.g. White Rice / Kottu)' },
+    productCategoryLabel: { si: 'වර්ගය / කාණ්ඩය (ඔබට කැමති නමක් දැමිය හැක)', en: 'Category (customizable)' },
+    unitLabel: { si: 'ඒකකය', en: 'Unit' },
+    stockQtyLabel: { si: 'දැනට ඇති තොග ප්‍රමාණය', en: 'Stock Quantity' },
+    lowAlertLabel: { si: 'අවම දැනුම්දීමේ සීමාව', en: 'Low Stock Alert At' },
+    costPriceLabel: { si: 'ගත්ත මිල / මුල් මිල (1 ඒකකයට රු.)', en: 'Original / Cost Price (Rs. per unit)' },
+    sellingPriceLabel: { si: 'විකුණන මිල (1 ඒකකයට රු.)', en: 'Selling Price (Rs. per unit)' },
+    unitProfitPreview: { si: '1 ඒකකයකින් ලැබෙන ලාභය', en: 'Profit per unit' },
+    addProductBtn: { si: 'භාණ්ඩය එකතු කරන්න', en: 'Add Item to Stock' },
+    updateProductBtn: { si: 'වෙනස්කම් සුරකින්න', en: 'Update Item' },
+    inventoryTitle: { si: 'ව්‍යාපාර බඩු තොගය', en: 'Business Inventory' },
+    noProducts: { si: 'තවම භාණ්ඩ ඇතුළත් කර නැත. ඔබේ කඩේ ඇති බඩු හෝ ආදර්ශ ලැයිස්තුවක් එකතු කරන්න.', en: 'No items in stock yet. Add your products or load a starter template.' },
+    restockBtn: { si: 'තොග එකතු (+)', en: 'Restock (+)' },
+    restockAddQty: { si: 'අලුතින් ගෙනා ප්‍රමාණය', en: 'Added Stock Quantity' },
+    restockLogExpense: { si: 'මෙම බඩු ගත් වියදම "ව්‍යාපාර වියදම්" වලටත් සටහන් කරන්න', en: 'Also log this restock cost in Shop Expenses' },
+    restockSaveBtn: { si: 'තොගය යාවත්කාලීන කරන්න', en: 'Confirm Restock' },
+    // Sales & Customers
+    recordSaleTitle: { si: 'විකුණුමක් / දෛනික ආදායමක් සටහන් කරන්න', en: 'Record Sale' },
+    saleModeProduct: { si: 'තොගයෙන් තෝරන්න', en: 'Select from Stock' },
+    saleModeCustom: { si: 'වෙනත් / කෙටි විකුණුමක්', en: 'Quick / Custom Sale' },
+    selectProductLabel: { si: 'විකුණන භාණ්ඩය', en: 'Product / Item' },
+    customItemLabel: { si: 'විකුණු දේ / විස්තරය (උදා: දවසේ කෑම විකුණුම්)', en: 'Item / Sale Description' },
+    qtySoldLabel: { si: 'විකුණූ ප්‍රමාණය', en: 'Quantity Sold' },
+    remainingAfterSale: { si: 'විකුණුවාට පසු ඉතිරි තොගය', en: 'Remaining stock after sale' },
+    saleUnitPriceLabel: { si: 'විකුණු මිල (1 ඒකකයට රු.)', en: 'Selling Price / Unit (Rs.)' },
+    customTotalSaleLabel: { si: 'මුළු විකුණු මුදල (රු.)', en: 'Total Sale Amount (Rs.)' },
+    customTotalCostLabel: { si: 'බඩු වල මුල් මිල (රු. — අත්‍යවශ්‍ය නොවේ)', en: 'Original Cost (Rs. — optional)' },
+    customerLabel: { si: 'ගත්ත කෙනා / ගනුදෙනුකරු (අත්‍යවශ්‍ය නොවේ)', en: 'Customer Name (optional)' },
+    customerPlaceholder: { si: 'උදා: නිමල් / කමල් / Walk-in', en: 'e.g. Nimal / Walk-in' },
+    paymentStatusLabel: { si: 'ගෙවීමේ ආකාරය', en: 'Payment Status' },
+    paymentPaid: { si: 'මුදල් ලැබුණා (Cash)', en: 'Paid (Cash)' },
+    paymentCredit: { si: 'ණයට දුන්නා (Credit)', en: 'On Credit (Unpaid)' },
+    saleTotalPreview: { si: 'මුළු මුදල', en: 'Sale Total' },
+    saleProfitPreview: { si: 'මෙම විකුණුමේ ලාභය', en: 'Sale Profit' },
+    saveSaleBtn: { si: 'විකුණුම සටහන් කරන්න', en: 'Save Sale' },
+    salesHistoryTitle: { si: 'විකුණුම් හා ගනුදෙනුකරු වාර්තාව', en: 'Sales & Customer Log' },
+    noSales: { si: 'තවම විකුණුම් සටහන් කර නැත.', en: 'No sales recorded yet.' },
+    markCreditPaid: { si: 'ණය ගෙව්වා', en: 'Mark Paid' },
+    filterAllSales: { si: 'සියල්ල', en: 'All' },
+    filterCreditOnly: { si: 'ණයට දුන් පමණක්', en: 'Credit Only' },
+    walkInCustomer: { si: 'සාමාන්‍ය ගනුදෙනුකරු', en: 'Walk-in Customer' },
+    // Business Expenses
+    addBizExpTitle: { si: 'ව්‍යාපාර වියදමක් සටහන් කරන්න', en: 'Log Shop Expense' },
+    bizExpTitleLabel: { si: 'වියදම් විස්තරය (උදා: විදුලි බිල / බඩු තොග ගැනීම)', en: 'Expense Description' },
+    bizExpListTitle: { si: 'ව්‍යාපාර වියදම් ලැයිස්තුව', en: 'Shop Expenses' },
+    noBizExpenses: { si: 'මෙම කාලසීමාව සඳහා ව්‍යාපාර වියදම් නැත.', en: 'No shop expenses recorded for this filter.' },
+  },
+  aboutReview: {
+    aboutTitle: { si: 'ඇප් එක ගැන (About)', en: 'About Wiyadam Guide' },
+    aboutTagline: {
+      si: 'පෞද්ගලික හා ව්‍යාපාර මූල්‍ය කළමනාකරණය සඳහා සරල, ආරක්ෂිත සිංහල/ඉංග්‍රීසි ඇප් එකකි.',
+      en: 'Bilingual Sinhala & English personal finance and solo business companion built for everyday speed and privacy.',
+    },
+    aboutVersionLabel: { si: 'අනුවාදය', en: 'Version' },
+    aboutPrivacyNote: {
+      si: 'ඔබගේ මූල්‍ය දත්ත ඔබේ උපාංගයේ හෝ ඔබේම Cloud ගිණුමේ පමණක් සුරැකේ. වෙනත් කිසිවෙකුට නොපෙනේ.',
+      en: 'Your financial records stay on your device or inside your own private Google Cloud account.',
+    },
+    aboutHighlightsTitle: { si: 'ප්‍රධාන පහසුකම්', en: 'Highlights' },
+    aboutHighlight1: {
+      si: 'දෛනික, මාසික, වාර්ෂික ආදායම්/වියදම්, ණය පොලී හා බිල්පත් මතක් කිරීම්',
+      en: 'Daily, monthly & yearly cash flow, loan interest projections, and payment reminders',
+    },
+    aboutHighlight2: {
+      si: 'ව්‍යාපාර / කඩේ තොග, මුල් මිල, විකුණුම්, ණය ගනුදෙනු සහ කවුන්ටර් ශුද්ද ලාබ ගණනය',
+      en: 'Shop inventory, cost/selling margins, credit customer tracking & Counter Cash vs. Net Profit',
+    },
+    aboutHighlight3: {
+      si: 'අන්තර්ජාලය නැතිවත් Offline ක්‍රියාත්මක වන අතර PWA / Android APK ලෙස භාවිත කළ හැක',
+      en: 'Works offline-first and installs cleanly as a Home Screen PWA or Android app',
+    },
+    reviewTitle: { si: 'සෘජු Review / ප්‍රතිචාරයක් එවන්න', en: 'Send a Direct Review' },
+    reviewSub: {
+      si: 'ඔබගේ අදහස්, යෝජනා හෝ දෝෂ Screenshots (SS) සමඟ සෘජුවම එවන්න. ගිණුම් තොරතුරු ප්‍රදර්ශනය නොවී ආරක්ෂිතව ලැබේ.',
+      en: 'Send feedback, bug reports, or screenshots directly. Delivered privately without exposing developer account details.',
+    },
+    ratingLabel: { si: 'ඔබේ ඇගයීම (තරු 1–5)', en: 'Your Rating (1–5 Stars)' },
+    categoryLabel: { si: 'ප්‍රතිචාර වර්ගය', en: 'Feedback Type' },
+    catPraise: { si: 'Review / අදහස්', en: 'Review / Praise' },
+    catSuggestion: { si: 'නව යෝජනාවක්', en: 'Feature Idea' },
+    catBug: { si: 'දෝෂයක් (Bug)', en: 'Bug Report' },
+    catQuestion: { si: 'උදව් / ප්‍රශ්නයක්', en: 'Question' },
+    messageLabel: { si: 'ඔබේ පණිවිඩය / විස්තරය', en: 'Your Review or Message' },
+    messagePlaceholder: {
+      si: 'ඇප් එක ගැන ඔබේ අදහස හෝ දෝෂයක් ඇත්නම් විස්තරය මෙහි ලියන්න...',
+      en: 'Share what you like, suggest an improvement, or describe an issue...',
+    },
+    screenshotLabel: { si: 'Screenshot (SS) අමුණන්න (උපරිම 2 · PNG/JPG/WebP)', en: 'Attach Screenshots (Max 2 · PNG/JPG/WebP)' },
+    screenshotBtn: { si: 'Screenshot එකක් තෝරන්න', en: 'Attach Screenshot' },
+    screenshotHint: {
+      si: 'දුරකථන Screenshot එකක් තෝරන්න හෝ Ctrl+V මඟින් Paste කරන්න',
+      en: 'Select screenshots from your device or paste an image',
+    },
+    senderNameLabel: { si: 'ඔබේ නම (අත්‍යවශ්‍ය නොවේ)', en: 'Your Name (optional)' },
+    replyEmailLabel: { si: 'Reply Email (අත්‍යවශ්‍ය නොවේ)', en: 'Reply Email (optional)' },
+    submitBtn: { si: 'Review එක යවන්න', en: 'Send Direct Review' },
+    sendingBtn: { si: 'යවමින් පවතී...', en: 'Sending...' },
+    sentSuccess: {
+      si: 'ඔබගේ Review එක (සහ Screenshot) සාර්ථකව යවන ලදී! ඔබේ අදහසට ස්තූතියි.',
+      en: 'Thank you! Your direct review and screenshots have been delivered.',
+    },
+    errTooShort: {
+      si: 'කරුණාකර අවම වශයෙන් අකුරු 3කට වඩා ලියන්න.',
+      en: 'Please enter at least 3 characters in your message.',
+    },
+    errInvalidEmail: {
+      si: 'කරුණාකර නිවැරදි Reply Email ලිපිනයක් ඇතුළත් කරන්න (නැතහොත් හිස්ව තබන්න).',
+      en: 'Please enter a valid reply email address or leave it blank.',
+    },
+    errImageFormat: {
+      si: 'PNG, JPG, හෝ WebP පින්තූර පමණක් ඇමිණිය හැක.',
+      en: 'Only PNG, JPG, or WebP screenshots are supported.',
+    },
+    errImageSize: {
+      si: 'පින්තූරය ඉතා විශාලයි. කුඩා Screenshot එකක් තෝරන්න.',
+      en: 'Screenshot is too large even after compression. Please choose a smaller image.',
+    },
+    errMaxImages: {
+      si: 'එක් වරකට උපරිම Screenshots 2ක් පමණක් ඇමිණිය හැක.',
+      en: 'You can attach up to 2 screenshots per review.',
+    },
+    errUnconfigured: {
+      si: 'විද්‍යුත් තැපැල් සේවාව (SMTP / Resend) තවම Server Secrets හි සකසා නොමැත. කරුණාකර Server Secrets හි Email සැකසුම් යොදන්න.',
+      en: 'Email delivery is not configured on the server yet. Please configure the mail credentials in Secrets to deliver reviews to your inbox.',
+    },
+    errRateLimit: {
+      si: 'කෙටි කාලයක් තුළ Review කිහිපයක් යවා ඇත. මිනිත්තු කිහිපයකින් නැවත උත්සාහ කරන්න.',
+      en: 'Too many reviews sent recently. Please try again in a few minutes.',
+    },
+    errMailAuth: {
+      si: 'Email සේවා මුරපදය/යතුර ප්‍රතික්ෂේප විය. Gmail භාවිත කරන්නේ නම් සාමාන්‍ය password එක වෙනුවට 16-digit App Password එකක් Secrets හි SMTP_PASS ලෙස යොදන්න.',
+      en: 'Mail authentication was rejected. If using Gmail, set a 16-digit Google App Password in SMTP_PASS (not your normal Gmail password).',
+    },
+    errMailDelivery: {
+      si: 'Email සේවාදායකය හරහා පණිවිඩය යැවීමට නොහැකි විය. Secrets හි REVIEW_RECIPIENT_EMAIL සහ SMTP / Resend සැකසුම් පරීක්ෂා කරන්න.',
+      en: 'The mail server could not deliver the message. Please verify REVIEW_RECIPIENT_EMAIL and SMTP / Resend credentials in Secrets.',
+    },
+    errSendFailed: {
+      si: 'Review එක යැවීමට නොහැකි විය. අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
+      en: 'Could not send review right now. Please check your connection and try again.',
+    },
+    inboxTitle: { si: 'ලැබුණු Reviews (Owner Inbox)', en: 'Received Reviews (Owner Inbox)' },
+    inboxSub: {
+      si: 'මෙය පෙනෙන්නේ ඔබට පමණි. පරිශීලකයන් එවන Reviews සහ Screenshots මෙතැනින් බලන්න.',
+      en: 'Visible only to your owner account. Inspect submitted feedback and screenshots here.',
+    },
+    inboxEmpty: {
+      si: 'තවම පරිශීලක Reviews ලැබී නැත.',
+      en: 'No user reviews received yet.',
+    },
+    inboxUnreadLabel: { si: 'නව', en: 'New' },
+    inboxReadLabel: { si: 'කියවූ', en: 'Read' },
+    inboxMarkRead: { si: 'කියවූවා ලෙස සලකුණු කරන්න', en: 'Mark Read' },
+    inboxMarkNew: { si: 'නව ලෙස සලකුණු කරන්න', en: 'Mark Unread' },
+    inboxAnonymous: { si: 'නිර්නාමික පරිශීලකයා', en: 'Anonymous User' },
+    inboxClosePreview: { si: 'පින්තූරය වසන්න', en: 'Close Preview' },
   },
 } as const;
 
@@ -257,6 +477,38 @@ export const GROCERY_UNITS: Record<import('./types').GroceryUnit, { si: string; 
   ml: { si: 'මිලිලීටර් (ml)', en: 'Milliliters (ml)', short: 'ml' },
   unit: { si: 'ඒකක (Unit)', en: 'Units / Pcs', short: 'unit' },
   other: { si: 'වෙනත්', en: 'Other', short: 'qty' },
+};
+
+export const BUSINESS_UNIT_LABELS: Record<
+  import('./types').BusinessUnit,
+  { si: string; en: string; shortSi: string; shortEn: string }
+> = {
+  kg: { si: 'කිලෝ (kg)', en: 'Kilograms (kg)', shortSi: 'kg', shortEn: 'kg' },
+  g: { si: 'ග්‍රෑම් (g)', en: 'Grams (g)', shortSi: 'g', shortEn: 'g' },
+  l: { si: 'ලීටර් (L)', en: 'Liters (L)', shortSi: 'L', shortEn: 'L' },
+  ml: { si: 'මිලිලීටර් (ml)', en: 'Milliliters (ml)', shortSi: 'ml', shortEn: 'ml' },
+  unit: { si: 'ඒකක / කෑලි', en: 'Units / Pieces', shortSi: 'ඒකක', shortEn: 'pcs' },
+  packet: { si: 'පැකට්', en: 'Packets', shortSi: 'පැකට්', shortEn: 'pkt' },
+  portion: { si: 'පිඟන් / කෝප්ප', en: 'Portions / Cups', shortSi: 'කොටස්', shortEn: 'srv' },
+  other: { si: 'වෙනත්', en: 'Other', shortSi: 'ඒකක', shortEn: 'qty' },
+};
+
+export const BUSINESS_TYPE_LABELS: Record<import('./types').BusinessType, { si: string; en: string }> = {
+  grocery: { si: 'සිල්ලර බඩු කඩය (Grocery)', en: 'Grocery / Retail Shop' },
+  food_shop: { si: 'කෑම කඩය / හෝටලය (Food Shop)', en: 'Food Shop / Eatery' },
+  custom: { si: 'වෙනත් ව්‍යාපාරයක් (Custom)', en: 'Custom Solo Business' },
+};
+
+export const BUSINESS_EXPENSE_CATEGORIES: Record<
+  import('./types').BusinessExpenseCategory,
+  { si: string; en: string }
+> = {
+  stock_purchase: { si: 'බඩු තොග ගැනීම', en: 'Stock Purchase / Restock' },
+  utilities: { si: 'විදුලි / ජල / ගෑස්', en: 'Electricity / Water / Gas' },
+  rent: { si: 'කඩ කුලී', en: 'Shop Rent' },
+  transport: { si: 'ප්‍රවාහන / ඩිලිවරි', en: 'Transport / Delivery' },
+  salary: { si: 'සේවක / උදව් කුලී', en: 'Helper / Wages' },
+  other: { si: 'වෙනත් වියදම්', en: 'Other Shop Expense' },
 };
 
 export const INCOME_CATEGORIES: Record<IncomeCategory, { si: string; en: string }> = {

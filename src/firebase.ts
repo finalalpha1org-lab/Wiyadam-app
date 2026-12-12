@@ -11,6 +11,7 @@ import {
   initializeFirestore,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -21,6 +22,9 @@ import {
 import firebaseConfig from '../firebase-applet-config.json';
 import {
   BillEntry,
+  BusinessExpense,
+  BusinessProduct,
+  BusinessSale,
   DEFAULT_MARKET_PRICES,
   DEFAULT_SETTINGS,
   ExpenseEntry,
@@ -30,7 +34,8 @@ import {
   ReminderEntry,
   UserSettings,
 } from './types';
-import { normalizeGroceryUnit, normalizeMarketPriceItem } from './utils/finance';
+import { normalizeGroceryUnit, normalizeMarketPriceItem, todayIso } from './utils/finance';
+import { DirectReviewRecord, REVIEW_LIMITS, ValidatedReview } from './utils/review';
 
 const app = initializeApp(firebaseConfig);
 function createFirestoreInstance() {
@@ -171,6 +176,11 @@ function sanitizeSettings(s: UserSettings): UserSettings {
         unitPrice: Math.max(0, Math.min(1000000, Number(item.unitPrice) || 0)),
         dailyKgPerPerson: Math.max(0, Math.min(50, Number(item.dailyKgPerPerson) || 0)),
       })),
+    workspaceMode: s.workspaceMode === 'business' ? 'business' : 'personal',
+    businessName: clampStr(s.businessName || '', FIELD_LIMITS.BUSINESS_NAME_MAX),
+    businessType:
+      s.businessType === 'food_shop' || s.businessType === 'custom' ? s.businessType : 'grocery',
+    counterCashInput: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(s.counterCashInput) || 0)),
   };
 }
 
@@ -239,7 +249,15 @@ export async function addCloudIncome(uid: string, item: IncomeEntry): Promise<vo
 
 export async function deleteCloudDoc(
   uid: string,
-  col: 'incomes' | 'expenses' | 'loans' | 'bills' | 'reminders',
+  col:
+    | 'incomes'
+    | 'expenses'
+    | 'loans'
+    | 'bills'
+    | 'reminders'
+    | 'businessProducts'
+    | 'businessSales'
+    | 'businessExpenses',
   id: string,
 ): Promise<void> {
   const path = `users/${uid}/${col}/${id}`;
@@ -383,6 +401,203 @@ export async function updateCloudReminderCompleted(
   }
 }
 
+export async function upsertCloudBusinessProduct(
+  uid: string,
+  item: BusinessProduct,
+  isEdit: boolean,
+): Promise<void> {
+  const path = `users/${uid}/businessProducts/${item.id}`;
+  const updatedDate = FIELD_LIMITS.DATE_REGEX.test(item.updatedAt) ? item.updatedAt : todayIso();
+  try {
+    await ensureUserProfile(uid, DEFAULT_SETTINGS);
+    const payload = {
+      name: clampStr(item.name, FIELD_LIMITS.TITLE_MAX) || 'Item',
+      category: clampStr(item.category, FIELD_LIMITS.CATEGORY_MAX) || 'General',
+      unit: item.unit,
+      stockQty: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(item.stockQty) || 0)),
+      lowStockAlert: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(item.lowStockAlert) || 0)),
+      costPrice: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(item.costPrice) || 0)),
+      sellingPrice: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(item.sellingPrice) || 1)),
+      updatedDate,
+    };
+    if (isEdit) {
+      await updateDoc(doc(db, 'users', uid, 'businessProducts', item.id), {
+        ...payload,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(doc(db, 'users', uid, 'businessProducts', item.id), {
+        uid,
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, isEdit ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function addCloudBusinessProductsBatch(
+  uid: string,
+  items: BusinessProduct[],
+): Promise<void> {
+  const path = `users/${uid}/businessProducts`;
+  try {
+    await ensureUserProfile(uid, DEFAULT_SETTINGS);
+    const batch = writeBatch(db);
+    for (const item of items.slice(0, 30)) {
+      const updatedDate = FIELD_LIMITS.DATE_REGEX.test(item.updatedAt) ? item.updatedAt : todayIso();
+      batch.set(doc(db, 'users', uid, 'businessProducts', item.id), {
+        uid,
+        name: clampStr(item.name, FIELD_LIMITS.TITLE_MAX) || 'Item',
+        category: clampStr(item.category, FIELD_LIMITS.CATEGORY_MAX) || 'General',
+        unit: item.unit,
+        stockQty: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(item.stockQty) || 0)),
+        lowStockAlert: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(item.lowStockAlert) || 0)),
+        costPrice: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(item.costPrice) || 0)),
+        sellingPrice: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(item.sellingPrice) || 1)),
+        updatedDate,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function restockCloudBusinessProduct(
+  uid: string,
+  id: string,
+  newStockQty: number,
+  costPrice: number,
+  sellingPrice: number,
+  expense?: BusinessExpense,
+): Promise<void> {
+  const path = `users/${uid}/businessProducts/${id}`;
+  const updatedDate = todayIso();
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', uid, 'businessProducts', id), {
+      stockQty: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(newStockQty) || 0)),
+      costPrice: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(costPrice) || 0)),
+      sellingPrice: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sellingPrice) || 1)),
+      updatedDate,
+      updatedAt: serverTimestamp(),
+    });
+    if (expense) {
+      batch.set(doc(db, 'users', uid, 'businessExpenses', expense.id), {
+        uid,
+        title: clampStr(expense.title, FIELD_LIMITS.TITLE_MAX) || 'Restock',
+        category: expense.category,
+        amount: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(expense.amount) || 1)),
+        date: FIELD_LIMITS.DATE_REGEX.test(expense.date) ? expense.date : todayIso(),
+        notes: clampStr(expense.notes || '', FIELD_LIMITS.NOTES_MAX),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function addCloudBusinessSale(
+  uid: string,
+  sale: BusinessSale,
+  updatedProductStock?: { id: string; stockQty: number; updatedDate: string },
+): Promise<void> {
+  const path = `users/${uid}/businessSales/${sale.id}`;
+  try {
+    await ensureUserProfile(uid, DEFAULT_SETTINGS);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', uid, 'businessSales', sale.id), {
+      uid,
+      productId: clampStr(sale.productId || '', 128),
+      productName: clampStr(sale.productName, FIELD_LIMITS.TITLE_MAX) || 'Sale',
+      quantitySold: Math.max(0.001, Math.min(FIELD_LIMITS.STOCK_MAX, Number(sale.quantitySold) || 1)),
+      unit: sale.unit,
+      costPricePerUnit: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.costPricePerUnit) || 0)),
+      sellingPricePerUnit: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.sellingPricePerUnit) || 0)),
+      totalAmount: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.totalAmount) || 1)),
+      costTotal: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.costTotal) || 0)),
+      profit: Math.max(-FIELD_LIMITS.AMOUNT_MAX, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.profit) || 0)),
+      customerName: clampStr(sale.customerName || '', FIELD_LIMITS.CUSTOMER_MAX),
+      paymentStatus: sale.paymentStatus === 'credit' ? 'credit' : 'paid',
+      date: FIELD_LIMITS.DATE_REGEX.test(sale.date) ? sale.date : todayIso(),
+      notes: clampStr(sale.notes || '', FIELD_LIMITS.NOTES_MAX),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    if (updatedProductStock) {
+      batch.update(doc(db, 'users', uid, 'businessProducts', updatedProductStock.id), {
+        stockQty: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(updatedProductStock.stockQty) || 0)),
+        updatedDate: updatedProductStock.updatedDate,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function markCloudBusinessSalePaid(uid: string, saleId: string): Promise<void> {
+  const path = `users/${uid}/businessSales/${saleId}`;
+  try {
+    await updateDoc(doc(db, 'users', uid, 'businessSales', saleId), {
+      paymentStatus: 'paid',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteCloudBusinessSale(
+  uid: string,
+  saleId: string,
+  restoredProductStock?: { id: string; stockQty: number; updatedDate: string },
+): Promise<void> {
+  const path = `users/${uid}/businessSales/${saleId}`;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'users', uid, 'businessSales', saleId));
+    if (restoredProductStock) {
+      batch.update(doc(db, 'users', uid, 'businessProducts', restoredProductStock.id), {
+        stockQty: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(restoredProductStock.stockQty) || 0)),
+        updatedDate: restoredProductStock.updatedDate,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function addCloudBusinessExpense(uid: string, item: BusinessExpense): Promise<void> {
+  const path = `users/${uid}/businessExpenses/${item.id}`;
+  try {
+    await ensureUserProfile(uid, DEFAULT_SETTINGS);
+    await setDoc(doc(db, 'users', uid, 'businessExpenses', item.id), {
+      uid,
+      title: clampStr(item.title, FIELD_LIMITS.TITLE_MAX) || 'Expense',
+      category: item.category,
+      amount: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(item.amount) || 1)),
+      date: FIELD_LIMITS.DATE_REGEX.test(item.date) ? item.date : todayIso(),
+      notes: clampStr(item.notes || '', FIELD_LIMITS.NOTES_MAX),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
 export async function syncLocalBundleToCloud(
   uid: string,
   payload: {
@@ -392,6 +607,9 @@ export async function syncLocalBundleToCloud(
     loans: LoanEntry[];
     bills: BillEntry[];
     reminders: ReminderEntry[];
+    businessProducts?: BusinessProduct[];
+    businessSales?: BusinessSale[];
+    businessExpenses?: BusinessExpense[];
   },
 ): Promise<void> {
   const path = `users/${uid}`;
@@ -488,6 +706,57 @@ export async function syncLocalBundleToCloud(
       });
     }
 
+    for (const item of (payload.businessProducts || []).slice(0, 100)) {
+      const updatedDate = FIELD_LIMITS.DATE_REGEX.test(item.updatedAt) ? item.updatedAt : todayIso();
+      batch.set(doc(db, 'users', uid, 'businessProducts', item.id), {
+        uid,
+        name: clampStr(item.name, FIELD_LIMITS.TITLE_MAX) || 'Item',
+        category: clampStr(item.category, FIELD_LIMITS.CATEGORY_MAX) || 'General',
+        unit: item.unit,
+        stockQty: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(item.stockQty) || 0)),
+        lowStockAlert: Math.max(0, Math.min(FIELD_LIMITS.STOCK_MAX, Number(item.lowStockAlert) || 0)),
+        costPrice: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(item.costPrice) || 0)),
+        sellingPrice: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(item.sellingPrice) || 1)),
+        updatedDate,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const sale of (payload.businessSales || []).slice(0, 100)) {
+      batch.set(doc(db, 'users', uid, 'businessSales', sale.id), {
+        uid,
+        productId: clampStr(sale.productId || '', 128),
+        productName: clampStr(sale.productName, FIELD_LIMITS.TITLE_MAX) || 'Sale',
+        quantitySold: Math.max(0.001, Math.min(FIELD_LIMITS.STOCK_MAX, Number(sale.quantitySold) || 1)),
+        unit: sale.unit,
+        costPricePerUnit: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.costPricePerUnit) || 0)),
+        sellingPricePerUnit: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.sellingPricePerUnit) || 0)),
+        totalAmount: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.totalAmount) || 1)),
+        costTotal: Math.max(0, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.costTotal) || 0)),
+        profit: Math.max(-FIELD_LIMITS.AMOUNT_MAX, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(sale.profit) || 0)),
+        customerName: clampStr(sale.customerName || '', FIELD_LIMITS.CUSTOMER_MAX),
+        paymentStatus: sale.paymentStatus === 'credit' ? 'credit' : 'paid',
+        date: FIELD_LIMITS.DATE_REGEX.test(sale.date) ? sale.date : todayIso(),
+        notes: clampStr(sale.notes || '', FIELD_LIMITS.NOTES_MAX),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    for (const exp of (payload.businessExpenses || []).slice(0, 80)) {
+      batch.set(doc(db, 'users', uid, 'businessExpenses', exp.id), {
+        uid,
+        title: clampStr(exp.title, FIELD_LIMITS.TITLE_MAX) || 'Expense',
+        category: exp.category,
+        amount: Math.max(0.01, Math.min(FIELD_LIMITS.AMOUNT_MAX, Number(exp.amount) || 1)),
+        date: FIELD_LIMITS.DATE_REGEX.test(exp.date) ? exp.date : todayIso(),
+        notes: clampStr(exp.notes || '', FIELD_LIMITS.NOTES_MAX),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -503,6 +772,9 @@ export function subscribeUserWorkspace(
     onLoans: (items: LoanEntry[]) => void;
     onBills: (items: BillEntry[]) => void;
     onReminders: (items: ReminderEntry[]) => void;
+    onBusinessProducts: (items: BusinessProduct[]) => void;
+    onBusinessSales: (items: BusinessSale[]) => void;
+    onBusinessExpenses: (items: BusinessExpense[]) => void;
     onError: (err: Error) => void;
   },
 ): () => void {
@@ -521,6 +793,13 @@ export function subscribeUserWorkspace(
           marketPrices: Array.isArray(d.marketPrices) && d.marketPrices.length > 0
             ? d.marketPrices.map(normalizeMarketPriceItem)
             : DEFAULT_MARKET_PRICES,
+          workspaceMode: d.workspaceMode === 'business' ? 'business' : 'personal',
+          businessName: typeof d.businessName === 'string' ? d.businessName : '',
+          businessType:
+            d.businessType === 'food_shop' || d.businessType === 'custom'
+              ? d.businessType
+              : 'grocery',
+          counterCashInput: Number(d.counterCashInput) || 0,
         });
       }
     },
@@ -693,6 +972,109 @@ export function subscribeUserWorkspace(
     },
   );
 
+  const bizProductsQuery = query(
+    collection(db, 'users', uid, 'businessProducts'),
+    where('uid', '==', uid),
+    limit(200),
+  );
+  const unsubBizProducts = onSnapshot(
+    bizProductsQuery,
+    (snap) => {
+      const items: BusinessProduct[] = snap.docs.map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          name: String(d.name || ''),
+          category: String(d.category || ''),
+          unit: d.unit || 'unit',
+          stockQty: Number(d.stockQty) || 0,
+          lowStockAlert: Number(d.lowStockAlert) || 0,
+          costPrice: Number(d.costPrice) || 0,
+          sellingPrice: Number(d.sellingPrice) || 0,
+          updatedAt: String(d.updatedDate || todayIso()),
+        };
+      });
+      callbacks.onBusinessProducts(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, `users/${uid}/businessProducts`);
+      } catch (e) {
+        callbacks.onError(e as Error);
+      }
+    },
+  );
+
+  const bizSalesQuery = query(
+    collection(db, 'users', uid, 'businessSales'),
+    where('uid', '==', uid),
+    limit(250),
+  );
+  const unsubBizSales = onSnapshot(
+    bizSalesQuery,
+    (snap) => {
+      const items: BusinessSale[] = snap.docs.map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          productId: String(d.productId || ''),
+          productName: String(d.productName || ''),
+          quantitySold: Number(d.quantitySold) || 1,
+          unit: d.unit || 'unit',
+          costPricePerUnit: Number(d.costPricePerUnit) || 0,
+          sellingPricePerUnit: Number(d.sellingPricePerUnit) || 0,
+          totalAmount: Number(d.totalAmount) || 0,
+          costTotal: Number(d.costTotal) || 0,
+          profit: Number(d.profit) || 0,
+          customerName: String(d.customerName || ''),
+          paymentStatus: d.paymentStatus === 'credit' ? 'credit' : 'paid',
+          date: String(d.date || ''),
+          notes: String(d.notes || ''),
+        };
+      });
+      items.sort((a, b) => b.date.localeCompare(a.date));
+      callbacks.onBusinessSales(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, `users/${uid}/businessSales`);
+      } catch (e) {
+        callbacks.onError(e as Error);
+      }
+    },
+  );
+
+  const bizExpensesQuery = query(
+    collection(db, 'users', uid, 'businessExpenses'),
+    where('uid', '==', uid),
+    limit(200),
+  );
+  const unsubBizExpenses = onSnapshot(
+    bizExpensesQuery,
+    (snap) => {
+      const items: BusinessExpense[] = snap.docs.map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          title: String(d.title || ''),
+          category: d.category || 'other',
+          amount: Number(d.amount) || 0,
+          date: String(d.date || ''),
+          notes: String(d.notes || ''),
+        };
+      });
+      items.sort((a, b) => b.date.localeCompare(a.date));
+      callbacks.onBusinessExpenses(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, `users/${uid}/businessExpenses`);
+      } catch (e) {
+        callbacks.onError(e as Error);
+      }
+    },
+  );
+
   return () => {
     unsubSettings();
     unsubIncomes();
@@ -700,7 +1082,126 @@ export function subscribeUserWorkspace(
     unsubLoans();
     unsubBills();
     unsubReminders();
+    unsubBizProducts();
+    unsubBizSales();
+    unsubBizExpenses();
   };
+}
+
+export async function submitDirectReviewToFirestore(review: ValidatedReview): Promise<string> {
+  const id = generateSafeId('rev');
+  const path = `reviews/${id}`;
+  const cleanAttachments = review.attachments
+    .slice(0, REVIEW_LIMITS.MAX_ATTACHMENTS)
+    .map((att) => ({
+      filename: att.filename.slice(0, 64),
+      dataUrl: `data:${att.contentType};base64,${att.base64Content}`,
+    }))
+    .filter((att) => att.dataUrl.length <= REVIEW_LIMITS.FIRESTORE_MAX_DATA_URL_CHARS);
+
+  try {
+    await setDoc(doc(db, 'reviews', id), {
+      rating: Math.max(1, Math.min(5, Math.round(review.rating))),
+      category: review.category,
+      message: review.message.slice(0, REVIEW_LIMITS.MESSAGE_MAX),
+      senderName: review.senderName.slice(0, REVIEW_LIMITS.NAME_MAX),
+      replyEmail: review.replyEmail.slice(0, REVIEW_LIMITS.EMAIL_MAX),
+      lang: review.lang,
+      workspaceMode: review.workspaceMode,
+      appVersion: (review.appVersion || '2.0').slice(0, REVIEW_LIMITS.VERSION_MAX),
+      attachmentCount: cleanAttachments.length,
+      attachments: cleanAttachments,
+      status: 'new',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export function subscribeOwnerReviews(
+  onReviews: (items: DirectReviewRecord[]) => void,
+  onNotOwner: () => void,
+): () => void {
+  const reviewsQuery = query(
+    collection(db, 'reviews'),
+    orderBy('createdAt', 'desc'),
+    limit(50),
+  );
+  return onSnapshot(
+    reviewsQuery,
+    (snap) => {
+      const items: DirectReviewRecord[] = snap.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const createdAtTs = d.createdAt as Timestamp | undefined;
+        let createdAtIso = '';
+        try {
+          createdAtIso = createdAtTs?.toDate ? createdAtTs.toDate().toISOString() : '';
+        } catch {
+          createdAtIso = '';
+        }
+        return {
+          id: docSnap.id,
+          rating: Number(d.rating) || 5,
+          category: d.category || 'praise',
+          message: String(d.message || ''),
+          senderName: String(d.senderName || ''),
+          replyEmail: String(d.replyEmail || ''),
+          lang: d.lang === 'en' ? 'en' : 'si',
+          workspaceMode: d.workspaceMode === 'business' ? 'business' : 'personal',
+          appVersion: String(d.appVersion || '2.0'),
+          attachmentCount: Number(d.attachmentCount) || 0,
+          attachments: Array.isArray(d.attachments)
+            ? d.attachments.map((att: { filename?: unknown; dataUrl?: unknown }) => ({
+                filename: String(att?.filename || 'screenshot.png'),
+                dataUrl: String(att?.dataUrl || ''),
+              }))
+            : [],
+          status: d.status === 'read' ? 'read' : 'new',
+          createdAtIso,
+        };
+      });
+      onReviews(items);
+    },
+    (error) => {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (code === 'permission-denied') {
+        // Non-owner users are strictly denied by firestore.rules; hide inbox quietly without throwing
+        onNotOwner();
+        return;
+      }
+      onNotOwner();
+    },
+  );
+}
+
+export async function markOwnerReviewStatus(
+  reviewId: string,
+  status: 'new' | 'read',
+): Promise<void> {
+  const path = `reviews/${reviewId}`;
+  try {
+    await updateDoc(doc(db, 'reviews', reviewId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteOwnerReview(reviewId: string): Promise<void> {
+  const path = `reviews/${reviewId}`;
+  try {
+    await deleteDoc(doc(db, 'reviews', reviewId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }
 
 export type { Timestamp };
